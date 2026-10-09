@@ -33,6 +33,42 @@ function fullYearsFromDob(athlete, refDate = new Date()) {
     return String(age);
 }
 
+function ensurePngImageUrl(url) {
+    if (url === undefined || url === null || url === "") {
+        return "";
+    }
+    const value = String(url);
+    if (/\.[a-z0-9]+([?#].*)?$/i.test(value)) {
+        return value;
+    }
+    const suffixIndex = value.search(/[?#]/);
+    if (suffixIndex === -1) {
+        return `${value}.png`;
+    }
+    return `${value.slice(0, suffixIndex)}.png${value.slice(suffixIndex)}`;
+}
+
+function isLoopbackHost(hostname) {
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+}
+
+function normalizeImageUrlHost(url, baseUrl) {
+    const imageUrl = ensurePngImageUrl(url);
+    if (!imageUrl || !baseUrl) {
+        return imageUrl;
+    }
+    try {
+        const parsedImageUrl = new URL(imageUrl);
+        const parsedBaseUrl = new URL(baseUrl);
+        if (!isLoopbackHost(parsedImageUrl.hostname) || isLoopbackHost(parsedBaseUrl.hostname)) {
+            return imageUrl;
+        }
+        return `${parsedBaseUrl.origin}${imageUrl.slice(parsedImageUrl.origin.length)}`;
+    } catch {
+        return imageUrl;
+    }
+}
+
 function transformIds(s_ids, chunkSize, M, chunkFunction, mapFunction) {
     let max = Number(chunkSize);
     if (isNaN(max)) {
@@ -275,6 +311,7 @@ function bindTeam2(a, config, event) {
     return representing;
 }
 function bindTeamFlag(a, config, OVS, event) {
+    const imageBaseUrl = process.env.ASSET_BASE_URL || OVS;
     let representing = a.Representing;
     
     // Применяем логику разбиения по запятой, если включена
@@ -283,9 +320,9 @@ function bindTeamFlag(a, config, OVS, event) {
     }
     
     if (representing in config.teams && config.teams[representing].flag !== "") {
-        return config.teams[representing].flag;
+        return normalizeImageUrlHost(config.teams[representing].flag, imageBaseUrl);
     }
-    return `${ OVS }/static/img/assets/named/${ representing }`;
+    return normalizeImageUrlHost(`${ OVS }/static/img/assets/named/${ representing }`, imageBaseUrl);
 }
 
 const recentFramesInFoucs = new buffer(10);
@@ -460,6 +497,8 @@ function apparatusParameter(config, multiple = false) {
 export {
     getName,
     fullYearsFromDob,
+    ensurePngImageUrl,
+    normalizeImageUrlHost,
     transformIds,
     splitStartListChunks,
     splitResultsChunks,

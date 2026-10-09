@@ -60,6 +60,8 @@ In AG versus mode (`CalcModeTeamVersus`), team `score`, `pscore`, `arscore`, and
 
 `GET /vmix/ag/stage/:sids/groups` returns the same athlete-per-apparatus rows as `active-groups`, using every group from the requested stage instead of the recent-frame buffer. One stage ID or multiple hyphen-separated IDs are accepted; unknown stages produce no rows.
 
+`GET /gpl` provides one vMix JSON row per athlete across the stage groups. Each row contains `name`, `age`, `teamName`, `team`, `teamID`, `gender`, `bib`, `scoreTotal`, `city`, `photo`, `logo`, `title`, and `lastScore`, plus a `score_<APPARATUS>` field for each scoring apparatus (for example, `score_FLOOR`). The only optional query parameter is `stage`. Team A is the first group in the stage and Team B is the second group; every athlete in those groups gets a row. When `stage` is omitted, the endpoint uses the last stage in the model. Gender is read from the athlete's `Gender`, `Sex`, `GenderName`, or `SexName` field. The endpoint is listed on the adapter home page when `vmixLivesportAG` is enabled.
+
 ## Extending API
 
 To extend API one should create `.js` file inside the extensions folder, i.e. `extensions/newEndpoint.js`. 

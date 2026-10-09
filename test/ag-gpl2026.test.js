@@ -38,6 +38,7 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
     const configFile = join(dir, 'config.json');
     const oldConfig = process.env.CONFIG_VMIX_LIVESPORT_AG_FILE;
     const oldOvs = process.env.OVS_URL;
+    const oldAssetBase = process.env.ASSET_BASE_URL;
     const config = {
         root: '/vmix/ag', MatchAthleteBy: 'Bib', AthleteFieldPriority: 'config',
         EnableAthleteEnrichment: true, EnableTeamEnrichment: true,
@@ -106,12 +107,13 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         delete model.Groups[2];
         const liveConfig = call('/vmix/ag/config');
         liveConfig.teams.A.representing = 'Команда А';
-        liveConfig.teams.A.flag = 'https://flags.example/a.png';
+        liveConfig.teams.A.flag = 'http://localhost:9002/static/img/assets/named/Динамо.png';
+        process.env.ASSET_BASE_URL = 'http://192.168.1.10:9002';
         liveConfig.athletes[255].representing = 'Спортсмен А';
         const overriddenStart = call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(overriddenStart.repr_n1, 'Спортсмен А');
         assert.equal(overriddenStart.rawRepr_n1, 'Россия, Москва');
-        assert.equal(overriddenStart.logo_n1, 'https://flags.example/a.png');
+        assert.equal(overriddenStart.logo_n1, 'http://192.168.1.10:9002/static/img/assets/named/Динамо.png');
         delete liveConfig.athletes[255].representing;
         assert.equal(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].repr_n1, 'Команда А');
         liveConfig.EnableAthleteEnrichment = false;
@@ -145,6 +147,7 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
     } finally {
         if (oldConfig === undefined) delete process.env.CONFIG_VMIX_LIVESPORT_AG_FILE; else process.env.CONFIG_VMIX_LIVESPORT_AG_FILE = oldConfig;
         if (oldOvs === undefined) delete process.env.OVS_URL; else process.env.OVS_URL = oldOvs;
+        if (oldAssetBase === undefined) delete process.env.ASSET_BASE_URL; else process.env.ASSET_BASE_URL = oldAssetBase;
         await rm(dir, { recursive: true, force: true });
     }
 });

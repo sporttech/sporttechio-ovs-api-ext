@@ -38,6 +38,7 @@ function getObjectSize(obj) {
 const app = express();
 const port = process.env.PORT || 3000;
 const ip =  internalIpV4Sync();
+process.env.PUBLIC_URL ??= `http://${ip}:${port}`;
 
 const ovsUrl = process.env.OVS_URL;
 if (!ovsUrl) {
