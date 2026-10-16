@@ -73,6 +73,18 @@ function imageBaseUrl() {
     return process.env.ASSET_BASE_URL || OVS;
 }
 
+function publicImageUrl(url, req) {
+    const imageUrl = ensurePngImageUrl(url);
+    if (!imageUrl) return "";
+    const host = req.get('host');
+    if (!host) return imageUrl;
+    try {
+        return new URL(imageUrl, `${req.protocol}://${host}`).toString();
+    } catch {
+        return imageUrl;
+    }
+}
+
 function profile(athlete, event) {
     const field = config.MatchAthleteBy;
     const key = matchKey(athlete?.[field]);
@@ -958,7 +970,7 @@ function gplApparatus(stage) {
         .filter(item => item.id !== undefined && item.name && !['REST', 'VAULT2'].includes(item.name));
 }
 
-function onGPL(req) {
+function onGPL(req, selectedGroupIndices = null, selectedGender = null) {
     const stageId = req.query?.stage || Object.keys(M.Stages || {}).at(-1);
     const stage = M.Stages?.[stageId];
     if (!stage) return [];
@@ -974,9 +986,9 @@ function onGPL(req) {
     const rows = [];
 
     for (const [groupIndex, groupId] of (stage.Groups || []).entries()) {
+        if (selectedGroupIndices && !selectedGroupIndices.includes(groupIndex)) continue;
         const group = M.Groups?.[groupId];
         const teamId = groupTeamIds[groupIndex];
-        const teamLabel = groupIndex === 0 ? 'teamA' : groupIndex === 1 ? 'teamB' : `team${groupIndex + 1}`;
         for (const [performanceIndex, performanceId] of (group?.Performances || []).entries()) {
             const performance = M.Performances?.[performanceId];
             if (!performance) continue;
@@ -989,21 +1001,21 @@ function onGPL(req) {
                 if (!athlete) continue;
                 const profileData = profile(athlete, M.Event);
                 const gender = gplGender(athlete);
+                if (selectedGender && gender !== selectedGender) continue;
                 const row = {
                     event: M.Event?.Title || '',
                     stage: stage.Title || stage.Name || String(stageId),
                     group: groupIndex + 1,
                     order: performanceIndex + 1,
-                    team: teamLabel,
                     teamID: performance.Team ?? '',
                     gender,
                     name: profileData.name || '',
                     age: profileData.age || '',
-                    teamName: profileData.team?.name || profileData.representing || athlete.Representing || '',
+                    representing: athlete.Representing || '',
                     bib: profileData.bib || '',
                     scoreTotal: gplScore(performance.MarkTTT_G),
                     city: profileData.city || '',
-                    photo: ensurePngImageUrl(profileData.photo),
+                    photo: publicImageUrl(profileData.photo, req),
                     logo: athleteValue(athlete, M.Event, 'logo'),
                     title: profileData.record?.accolades || athlete.Title || '',
                     lastScore: gplScore(previous?.MarkTTT_G)
@@ -1078,10 +1090,26 @@ export async function register(app, model, addUpdateListner) {
         const data = onSession(req.params.sids, req.params.size, targets);
         res.json(data);
     });
+    const gplTables = [
+        { groupIndices: [0], gender: 'male', path: '/gpl/group/1/male', title: 'GPL — группа 1, мужчины' },
+        { groupIndices: [0], gender: 'female', path: '/gpl/group/1/female', title: 'GPL — группа 1, женщины' },
+        { groupIndices: [1], gender: 'male', path: '/gpl/group/2/male', title: 'GPL — группа 2, мужчины' },
+        { groupIndices: [1], gender: 'female', path: '/gpl/group/2/female', title: 'GPL — группа 2, женщины' },
+        { groupIndices: [0, 1], gender: 'female', path: '/gpl/female', title: 'GPL — женщины, группы 1 и 2' },
+        { groupIndices: [0, 1], gender: 'male', path: '/gpl/male', title: 'GPL — мужчины, группы 1 и 2' }
+    ];
     registerEndpoint(app, {
         method: 'get', path: '/gpl', title: 'GPL vMix scoreboard',
         parameters: [
             { name: 'stage', in: 'query', control: 'text', label: 'Stage ID' }
         ]
     }, (req, res) => res.json(onGPL(req)));
+    for (const table of gplTables) {
+        registerEndpoint(app, {
+            method: 'get', path: table.path, title: table.title,
+            parameters: [
+                { name: 'stage', in: 'query', control: 'text', label: 'Stage ID', defaultValue: '5' }
+            ]
+        }, (req, res) => res.json(onGPL(req, table.groupIndices, table.gender)));
+    }
 };
