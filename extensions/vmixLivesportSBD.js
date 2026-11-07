@@ -1,6 +1,7 @@
 import {
     getName,
     fullYearsFromDob,
+    formatYearsAgeText,
     transformIds,
     splitStartListChunks,
     splitResultsChunks,
@@ -50,38 +51,6 @@ function getPhotoURL(athlete) {
 
 function formatScoreValue(scoreVal) {
     return (scoreVal !== undefined && scoreVal !== null) ? (scoreVal / 1000).toFixed(3) : "";
-}
-
-function formatYearsAgeText(yearsStr, locale = "en") {
-    if (yearsStr === undefined || yearsStr === null || yearsStr === "") {
-        return "";
-    }
-    const yearsNum = Number(yearsStr);
-    if (Number.isNaN(yearsNum)) {
-        return "";
-    }
-
-    const lang = String(locale ?? "en").toLowerCase();
-    const isRu = lang.startsWith("ru");
-
-    if (isRu) {
-        // Russian pluralization rules for years:
-        // 1 год, 2-4 года, 5-20 лет, 21 год, 22-24 года, 25-... лет
-        const mod100 = yearsNum % 100;
-        const mod10 = yearsNum % 10;
-
-        let noun = "лет";
-        if (mod10 === 1 && mod100 !== 11) {
-            noun = "год";
-        } else if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) {
-            noun = "года";
-        }
-
-        return `${yearsStr} ${noun}`;
-    }
-
-    // Default: English
-    return `${yearsStr} ${yearsNum === 1 ? "year" : "years"}`;
 }
 
 function formatAthleteAgeText(athlete, locale) {

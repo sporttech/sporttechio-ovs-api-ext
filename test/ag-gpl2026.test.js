@@ -5,6 +5,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { athleteRecord, resolveAthleteProfile, representingPart } from '../extensions/athleteProfile.js';
 import { register } from '../extensions/vmixLivesportAG.js';
+import { formatYearsAgeText, fullYearsFromDob } from '../extensions/vmixLivesportCommon.js';
+
+test('age text uses Russian and English year forms', () => {
+    for (const [age, noun] of [[1, 'год'], [2, 'года'], [3, 'года'], [4, 'года'], [5, 'лет'], [11, 'лет'], [12, 'лет'], [13, 'лет'], [14, 'лет'], [21, 'год'], [22, 'года'], [23, 'года'], [24, 'года'], [25, 'лет']]) {
+        assert.equal(formatYearsAgeText(age, 'ru-RU'), `${age} ${noun}`);
+    }
+    assert.equal(formatYearsAgeText(1), '1 year');
+    assert.equal(formatYearsAgeText(2, 'en'), '2 years');
+    assert.equal(formatYearsAgeText(''), '');
+    assert.equal(formatYearsAgeText('invalid'), '');
+});
 
 test('MatchAthleteBy reads a direct OVS field and rejects ambiguous or missing keys', () => {
     const athlete = { Bib: 255, ExternalID: 12, ID: 5, GUID: 'abc' };
@@ -40,7 +51,7 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
     const oldOvs = process.env.OVS_URL;
     const config = {
         root: '/vmix/ag', MatchAthleteBy: 'Bib', AthleteFieldPriority: 'config',
-        EnableAthleteEnrichment: true, EnableTeamEnrichment: true,
+        EnableAthleteEnrichment: true, EnableTeamEnrichment: true, locale: 'ru',
         RepresentingPart: 'after', CityRepresentingPart: 'after',
         AddRawRepresentingColumn: true, AddRepr2Column: false,
         teams: { A: { name: 'АГГА', description: 'Описание', results: { GPL24: 'ГПЛ 2024 — золото', GPL25: 'ГПЛ 2025 — бронза' }, flag: '' } },
@@ -73,11 +84,14 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         };
         const start = call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(start.name_n1, 'Иван Иванов');
+        assert.equal(start.ageText_n1, '18 лет');
+        assert.equal(start.ageText_n2, '');
         assert.equal(start.city_n1, 'Москва');
         assert.equal(start.accolades_n1, 'Чемпион');
         assert.equal(start.PhotoURL_n1, 'https://cfg.example/ivan.jpg');
         const results = call('/vmix/ag/results/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(results.level_n1, 'МС');
+        assert.equal(results.ageText_n1, '18 лет');
         assert.equal(results.PhotoURL_n1, 'https://cfg.example/ivan.jpg');
         const team = call('/vmix/ag/teamresults/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(team.score_n1, '27');
@@ -90,9 +104,11 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         assert.equal(team.teamResults_n1, undefined);
         const session = call('/vmix/ag/sessions/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(session.age_n1, 18);
+        assert.equal(session.ageText_n1, '18 лет');
         updateListener({ Frames: { 1: model.Frames[1] } });
         const active = call('/vmix/ag/active-groups')[0];
         assert.equal(active.accolades, 'Чемпион');
+        assert.equal(active.ageText, '18 лет');
         assert.equal(active.scoreRoutine, '14.000');
         assert.equal(active.frameTeamPoints, 27);
         model.Stages[1].Groups.push(2);
@@ -101,10 +117,26 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         assert.equal(stageGroups.length, 2);
         assert.deepEqual(stageGroups.map(row => row.group), [1, 2]);
         assert.equal(stageGroups[0].accolades, 'Чемпион');
+        assert.equal(stageGroups[0].ageText, '18 лет');
         assert.deepEqual(call('/vmix/ag/stage/:sids/groups', { sids: '999' }), []);
         model.Stages[1].Groups.pop();
         delete model.Groups[2];
         const liveConfig = call('/vmix/ag/config');
+        liveConfig.locale = 'en';
+        liveConfig.athletes[255].age = 1;
+        assert.equal(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].ageText_n1, '1 year');
+        liveConfig.athletes[255].age = 'invalid';
+        assert.equal(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].ageText_n1, '');
+        liveConfig.athletes[255].age = '';
+        assert.equal(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].ageText_n1, '');
+        athlete.DateOfBirth = '2000-01-01';
+        liveConfig.AthleteFieldPriority = 'ovs';
+        const ovsAge = fullYearsFromDob(athlete);
+        const ovsStart = call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0];
+        assert.equal(ovsStart.age_n1, ovsAge);
+        assert.equal(ovsStart.ageText_n1, `${ovsAge} years`);
+        liveConfig.AthleteFieldPriority = 'config';
+        liveConfig.athletes[255].age = 18;
         liveConfig.teams.A.representing = 'Команда А';
         liveConfig.teams.A.flag = 'https://flags.example/a.png';
         liveConfig.athletes[255].representing = 'Спортсмен А';
@@ -118,10 +150,14 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         liveConfig.EnableTeamEnrichment = false;
         const plainStart = call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(plainStart.city_n1, undefined);
+        assert.equal(plainStart.age_n1, undefined);
+        assert.equal(plainStart.ageText_n1, undefined);
         assert.equal(plainStart.bib_n1, '255');
         assert.equal(plainStart.PhotoURL_n1, 'https://ovs.example/ivan.jpg');
         const activePhoto = call('/vmix/ag/active-groups')[0];
         assert.equal(activePhoto.PhotoURL, 'https://ovs.example/ivan.jpg');
+        assert.equal(activePhoto.age, undefined);
+        assert.equal(activePhoto.ageText, undefined);
         delete athlete.Bib;
         assert.equal(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].bib_n1, '50');
         athlete.Bib = 255;

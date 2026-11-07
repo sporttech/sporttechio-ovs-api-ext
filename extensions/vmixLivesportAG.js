@@ -1,4 +1,4 @@
-import { getName, transformIds, splitStartListChunks, splitResultsChunks, 
+import { getName, formatYearsAgeText, transformIds, splitStartListChunks, splitResultsChunks,
         updateFrameData, bindTeam, bindTeam2, bindTeamFlag, recentGroups, 
         loadCommonConfig, getPerformanceRepresentation,
         registerCommonEndpoints, stageIdsParameter, chunkSizeParameter,
@@ -135,6 +135,12 @@ function addAthleteColumns(frameData, performances, event) {
     for (const field of ['age', 'level', 'city', 'accolades']) {
         updateFrameData(frameData, field, performances, p => athleteValue(p.athlete, event, field));
     }
+    updateFrameData(frameData, 'ageText', performances, p => ageText(athleteValue(p.athlete, event, 'age')));
+}
+
+function ageText(age) {
+    if ((typeof age !== 'string' && typeof age !== 'number') || String(age).trim() === '' || !Number.isInteger(Number(age)) || Number(age) < 0) return '';
+    return formatYearsAgeText(age, config.locale);
 }
 
 function resolveFrameIRM(frame, allowedSubstates) {
@@ -941,6 +947,7 @@ function buildGroupRows(groups) {
                     ...(config.AddRepr2Column === true && { repr2: athleteValue(a, e, 'repr2') }),
                     ...(config.EnableAthleteEnrichment === true && {
                         age: athleteValue(a, e, 'age'),
+                        ageText: ageText(athleteValue(a, e, 'age')),
                         level: athleteValue(a, e, 'level'),
                         city: athleteValue(a, e, 'city'),
                         accolades: athleteValue(a, e, 'accolades')
