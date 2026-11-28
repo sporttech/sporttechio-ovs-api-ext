@@ -9,6 +9,7 @@
   "UseAthleteIDInsteadOfBib": false,
   "AddRawRepresentingColumn": true,
   "AddRepr2Column": false,
+  "GPLRepresenting": "RUS",
   "ExtendSessionsWithResults": true,
   "frameState": {
     "0": "NSTART",
@@ -30,6 +31,7 @@
     },
     "3": {
       "name": "VAULT2",
+      "photo": "/photo/3.png",
       "nameLocalised": "Опорный прыжок 2",
       "icon": ""
     },
@@ -55,6 +57,7 @@
     },
     "8": {
       "name": "UBAR",
+      "photo": "/photo/8.png",
       "nameLocalised": "Разновысокие брусья",
       "icon": ""
     },
@@ -65,11 +68,13 @@
     },
     "10": {
       "name": "REST",
+      "photo": "/photo/10.png",
       "nameLocalised": "Отдых",
       "icon": ""
     },
     "13": {
       "name": "CH1",
+      "photo": "/photo/13.png",
       "nameLocalised": "Комбинация 1",
       "icon": ""
     },
@@ -121,7 +126,7 @@
     },
     "ГК ХК Спартак – Москва": {
       "name": "ГК ХК Спартак – Москва",
-      "flag": "http://localhost:9002/static/img/assets/named/Cпартак-Москва.png",
+      "flag": "http://localhost:9002/static/img/assets/named/Спартак-Москва.png",
       "city": "Москва",
       "description": "Команда ГК ХК «Спартак – Москва» (гимнастическая команда хоккейного клуба Спартак – Москва) под таким названием впервые принимает участие в ГПЛ, но спортсмены и руководство команды уже принимали участие в прошлом году. Мужская часть в прошлом году выступали под названием «Джентльмены», женская называлась «Бестис» и обе команды дошли до финала, но там проиграли и завоевали серебряные медали. Это слияние получилось очень удачным, сложился сильный коллектив, который идет за победой в сезоне.",
       "results": {
@@ -142,6 +147,7 @@
     "209": {
       "bib": "209",
       "name": "Резеда Халикова",
+      "photo": "/photo/209.png",
       "age": 16,
       "level": "МС",
       "city": "Казань",
@@ -151,7 +157,7 @@
     "252": {
       "bib": "252",
       "name": "Алина Мавлина",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/252.png",
+      "photo": "/photo/252.png",
       "age": 15,
       "level": "КМС",
       "city": "Набережные Челны",
@@ -161,6 +167,7 @@
     "213": {
       "bib": "213",
       "name": "Карина Подманкова",
+      "photo": "/photo/female-silhouette.png",
       "age": 15,
       "level": "КМС",
       "city": "Набережные Челны",
@@ -170,6 +177,7 @@
     "298": {
       "bib": "298",
       "name": "Маргарита Леонтьева",
+      "photo": "/photo/298.png",
       "age": 14,
       "level": "МС",
       "city": "Чебоксары",
@@ -179,6 +187,7 @@
     "299": {
       "bib": "299",
       "name": "Юлия Бедина",
+      "photo": "/photo/299.png",
       "age": 18,
       "level": "МС",
       "city": "Алатырь",
@@ -188,7 +197,7 @@
     "205": {
       "bib": "205",
       "name": "Виктория Новикова",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/205.png",
+      "photo": "/photo/205.png",
       "age": 17,
       "level": "МС",
       "city": "Самара",
@@ -198,7 +207,7 @@
     "212": {
       "bib": "212",
       "name": "Вероника Полякова",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/212.png",
+      "photo": "/photo/212.png",
       "age": 13,
       "level": "КМС",
       "city": "Пенза",
@@ -208,7 +217,8 @@
     "211": {
       "bib": "211",
       "name": "Виктория Косова",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/211.png",
+      "photo": "/photo/211.png",
+      "reserveStatus": "Резерв юниорского состава",
       "age": 14,
       "level": "КМС",
       "city": "Пенза",
@@ -218,17 +228,17 @@
     "222": {
       "bib": "222",
       "name": "Анна Смирнова",
+      "photo": "/photo/222.png",
       "age": 17,
       "level": "МС",
       "city": "Санкт-Петербург",
       "accolades": "Призер Кубка России",
-      "team": "Крылатые Барсы",
-      "photo": "/appts/Смирнова-Анна---Крылатые-Барсы.png"
+      "team": "Крылатые Барсы"
     },
     "221": {
       "bib": "221",
       "name": "Даниэль Шаров",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/221.png",
+      "photo": "/photo/221.png",
       "age": 20,
       "level": "МС",
       "city": "Казань",
@@ -238,6 +248,7 @@
     "223": {
       "bib": "223",
       "name": "Станислав Исаев",
+      "photo": "/photo/223.png",
       "age": 24,
       "level": "МС",
       "city": "Казань",
@@ -247,6 +258,7 @@
     "201": {
       "bib": "201",
       "name": "Никита Гурьянов",
+      "photo": "/photo/male-silhouette.png",
       "age": 20,
       "level": "МС",
       "city": "Казань",
@@ -256,6 +268,7 @@
     "208": {
       "bib": "208",
       "name": "Никита Андронов",
+      "photo": "/photo/male-silhouette.png",
       "age": 24,
       "level": "МС",
       "city": "Казань",
@@ -265,6 +278,7 @@
     "288": {
       "bib": "288",
       "name": "Ранель Сафиуллин",
+      "photo": "/photo/male-silhouette.png",
       "age": 21,
       "level": "МС",
       "city": "Казань",
@@ -274,6 +288,7 @@
     "228": {
       "bib": "228",
       "name": "Рамазан Хабибуллин",
+      "photo": "/photo/male-silhouette.png",
       "age": 19,
       "level": "КМС",
       "city": "Казань",
@@ -283,6 +298,7 @@
     "203": {
       "bib": "203",
       "name": "Даниил Зайцев",
+      "photo": "/photo/male-silhouette.png",
       "age": 17,
       "level": "КМС",
       "city": "Казань",
@@ -292,6 +308,8 @@
     "272": {
       "bib": "272",
       "name": "Иван Антонихин",
+      "reserveStatus": "Резерв основного состава",
+      "photo": "/photo/272.png",
       "age": 22,
       "level": "МС",
       "city": "Казань",
@@ -301,6 +319,7 @@
     "207": {
       "bib": "207",
       "name": "Айдар Исмагилов",
+      "photo": "/photo/male-silhouette.png",
       "age": 15,
       "level": "КМС",
       "city": "Казань",
@@ -310,7 +329,7 @@
     "512": {
       "bib": "512",
       "name": "Екатерина Фокина",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/512.png",
+      "photo": "/photo/512.png",
       "age": 20,
       "level": "МС",
       "city": "Москва",
@@ -320,6 +339,7 @@
     "555": {
       "bib": "555",
       "name": "Арина Струкова",
+      "photo": "/photo/555.png",
       "age": 22,
       "level": "МС",
       "city": "Москва",
@@ -329,7 +349,7 @@
     "518": {
       "bib": "518",
       "name": "Варвара Желанкина",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/518.png",
+      "photo": "/photo/518.png",
       "age": 15,
       "level": "МС",
       "city": "Москва",
@@ -339,7 +359,7 @@
     "529": {
       "bib": "529",
       "name": "Анастасия Володченко",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/529.png",
+      "photo": "/photo/529.png",
       "age": 14,
       "level": "КМС",
       "city": "Москва",
@@ -349,6 +369,7 @@
     "515": {
       "bib": "515",
       "name": "Мария Томилина",
+      "photo": "/photo/female-silhouette.png",
       "age": 14,
       "level": "КМС",
       "city": "Санкт-Петербург",
@@ -358,6 +379,7 @@
     "550": {
       "bib": "550",
       "name": "Алина Ярина",
+      "photo": "/photo/female-silhouette.png",
       "age": 14,
       "level": "КМС",
       "city": "Ростов-на-Дону",
@@ -367,7 +389,8 @@
     "565": {
       "bib": "565",
       "name": "Екатерина Канашкина",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/565.png",
+      "photo": "/photo/565.png",
+      "reserveStatus": "Резерв юниорского состава",
       "age": 14,
       "level": "I",
       "city": "Москва",
@@ -377,6 +400,7 @@
     "527": {
       "bib": "527",
       "name": "Михаил Новиков",
+      "photo": "/photo/male-silhouette.png",
       "age": 17,
       "level": "МС",
       "city": "Москва",
@@ -386,7 +410,7 @@
     "533": {
       "bib": "533",
       "name": "Макар Игнашов",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/533.png",
+      "photo": "/photo/533.png",
       "age": 18,
       "level": "МС",
       "city": "Москва",
@@ -396,7 +420,7 @@
     "521": {
       "bib": "521",
       "name": "Иван Тихонов",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/521.png",
+      "photo": "/photo/521.png",
       "age": 30,
       "level": "МС",
       "city": "Москва",
@@ -406,6 +430,7 @@
     "525": {
       "bib": "525",
       "name": "Иван Халисов",
+      "photo": "/photo/male-silhouette.png",
       "age": 17,
       "level": "КМС",
       "city": "Москва",
@@ -415,6 +440,7 @@
     "545": {
       "bib": "545",
       "name": "Сергей Ларчев",
+      "photo": "/photo/male-silhouette.png",
       "age": 21,
       "level": "МС",
       "city": "Санкт-Петербург",
@@ -424,6 +450,7 @@
     "567": {
       "bib": "567",
       "name": "Артём Винников",
+      "photo": "/photo/567.png",
       "age": 19,
       "level": "МС",
       "city": "Москва",
@@ -433,6 +460,7 @@
     "554": {
       "bib": "554",
       "name": "Кирилл Винников",
+      "photo": "/photo/male-silhouette.png",
       "age": 19,
       "level": "МС",
       "city": "Москва",
@@ -442,7 +470,7 @@
     "575": {
       "bib": "575",
       "name": "Леонид Елисеев",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/575.png",
+      "photo": "/photo/575.png",
       "age": 17,
       "level": "МС",
       "city": "Владимир",
@@ -452,7 +480,8 @@
     "505": {
       "bib": "505",
       "name": "Матвей Акиньшин",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/505.png",
+      "photo": "/photo/505.png",
+      "reserveStatus": "Резерв основного состава",
       "age": 17,
       "level": "МС",
       "city": "Владимир",
@@ -462,6 +491,7 @@
     "561": {
       "bib": "561",
       "name": "Никита Нагорный",
+      "photo": "/photo/561.png",
       "age": 17,
       "level": "ЗМС",
       "city": "Москва",
@@ -471,6 +501,7 @@
     "315": {
       "bib": "315",
       "name": "Кристина Шаповалова",
+      "photo": "/photo/315.png",
       "age": 18,
       "level": "МС",
       "city": "Москва",
@@ -480,36 +511,37 @@
     "313": {
       "bib": "313",
       "name": "Вера Вахрушева",
+      "photo": "/photo/313.png",
       "age": 16,
       "level": "КМС",
       "city": "Москва",
       "accolades": "Призер Первенства России",
-      "team": "АГГА",
-      "photo": "/appts/Вахрушева-Вера.png"
+      "team": "АГГА"
     },
     "312": {
       "bib": "312",
       "name": "Ульяна Бобкова",
+      "photo": "/photo/312.png",
       "age": 14,
       "level": "КМС",
       "city": "Москва",
       "accolades": "Победитель Первенства России",
-      "team": "АГГА",
-      "photo": "/appts/Бобкова-Ульяна.png"
+      "team": "АГГА"
     },
     "350": {
       "bib": "350",
       "name": "Таисия Абрамова",
+      "photo": "/photo/350.png",
       "age": 14,
       "level": "1",
       "city": "Москва",
       "accolades": "Победитель Первенства России",
-      "team": "АГГА",
-      "photo": "/appts/Абрамова-Таисия.png"
+      "team": "АГГА"
     },
     "303": {
       "bib": "303",
       "name": "Мария Чубарова",
+      "photo": "/photo/303.png",
       "age": 15,
       "level": "КМС",
       "city": "Москва",
@@ -519,6 +551,7 @@
     "393": {
       "bib": "393",
       "name": "Снежана Гуськова",
+      "photo": "/photo/393.png",
       "age": 13,
       "level": "КМС",
       "city": "Малаховка",
@@ -528,26 +561,28 @@
     "373": {
       "bib": "373",
       "name": "Ирина Бояхчан",
+      "photo": "/photo/373.png",
       "age": 13,
       "level": "1",
       "city": "Москва",
       "accolades": "Бронзовый призер Первенства России",
-      "team": "АГГА",
-      "photo": "/appts/Бояхчян-Ирина.png"
+      "team": "АГГА"
     },
     "353": {
       "bib": "353",
       "name": "Варвара Демьянова",
+      "photo": "/photo/353.png",
+      "reserveStatus": "Резерв основного состава",
       "age": 14,
       "level": "МС",
       "city": "Москва",
       "accolades": "Победитель Первенства России",
-      "team": "АГГА",
-      "photo": "/appts/Демьянова-Варвара.png"
+      "team": "АГГА"
     },
     "399": {
       "bib": "399",
       "name": "Александр Климов",
+      "photo": "/photo/399.png",
       "age": 20,
       "level": "МС",
       "city": "Екатеринбург",
@@ -557,7 +592,7 @@
     "322": {
       "bib": "322",
       "name": "Денис Брусенский",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/322.png",
+      "photo": "/photo/322.png",
       "age": 23,
       "level": "МС",
       "city": "Белгород",
@@ -567,7 +602,7 @@
     "310": {
       "bib": "310",
       "name": "Антон Антонов",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/310.png",
+      "photo": "/photo/310.png",
       "age": 18,
       "level": "МС",
       "city": "Чебоксары",
@@ -577,6 +612,8 @@
     "323": {
       "bib": "323",
       "name": "Кирилл Родионов",
+      "reserveStatus": "Резерв основного состава",
+      "photo": "/photo/323.png",
       "age": 20,
       "level": "МС",
       "city": "Казань",
@@ -586,7 +623,8 @@
     "333": {
       "bib": "333",
       "name": "Парвиз Султонов",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/333.png",
+      "photo": "/photo/333.png",
+      "reserveStatus": "Резерв юниорского состава",
       "age": 18,
       "level": "МС",
       "city": "Обнинск",
@@ -596,7 +634,7 @@
     "101": {
       "bib": "101",
       "name": "Виталина Иванчук",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/101.png",
+      "photo": "/photo/101.png",
       "age": 16,
       "level": "МС",
       "city": "Владимир",
@@ -606,7 +644,7 @@
     "111": {
       "bib": "111",
       "name": "Арина Семухина",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/111.png",
+      "photo": "/photo/111.png",
       "age": 20,
       "level": "МС",
       "city": "Владимир",
@@ -616,7 +654,7 @@
     "155": {
       "bib": "155",
       "name": "София Фестинатова",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/155.png",
+      "photo": "/photo/155.png",
       "age": 15,
       "level": "МС",
       "city": "Владимир",
@@ -626,6 +664,7 @@
     "110": {
       "bib": "110",
       "name": "Елизавета Зорина",
+      "photo": "/photo/female-silhouette.png",
       "age": 16,
       "level": "КМС",
       "city": "Владимир",
@@ -635,6 +674,7 @@
     "188": {
       "bib": "188",
       "name": "Кристина Казан",
+      "photo": "/photo/188.png",
       "age": 22,
       "level": "МС",
       "city": "Санкт-Петербург",
@@ -644,6 +684,7 @@
     "138": {
       "bib": "138",
       "name": "Мария Иваничкина",
+      "photo": "/photo/female-silhouette.png",
       "age": 16,
       "level": "МС",
       "city": "Владимир",
@@ -653,6 +694,7 @@
     "122": {
       "bib": "122",
       "name": "Илона Красичкова",
+      "photo": "/photo/122.png",
       "age": 19,
       "level": "МС",
       "city": "Владимир",
@@ -662,7 +704,8 @@
     "177": {
       "bib": "177",
       "name": "Дарья Миронова",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/177.png",
+      "photo": "/photo/177.png",
+      "reserveStatus": "Резерв основного состава",
       "age": 14,
       "level": "КМС",
       "city": "Ковров",
@@ -672,16 +715,22 @@
     "113": {
       "bib": "113",
       "name": "Анастасия Сманцер",
+      "fullName": "Сманцер Анастасия Евгеньевна",
+      "dateOfBirth": "2005-12-13",
+      "photo": "/photo/113.png",
       "age": 20,
       "level": "МСМК",
+      "country": "Беларусь",
+      "countryCode": "BLR",
+      "flag": "/flags/belarus.svg",
       "city": "Беларусь",
-      "accolades": "Призер этапов Кубка мира",
+      "accolades": "ЛЕГИОНЕР — Призер этапов Кубка мира",
       "team": "ЦСКА"
     },
     "133": {
       "bib": "133",
       "name": "Кирилл Прокопьев",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/133.png",
+      "photo": "/photo/133.png",
       "age": 32,
       "level": "МСМК",
       "city": "Владимир",
@@ -691,6 +740,7 @@
     "114": {
       "bib": "114",
       "name": "Владислав Новокшонов",
+      "photo": "/photo/male-silhouette.png",
       "age": 24,
       "level": "МС",
       "city": "Владимир",
@@ -700,7 +750,7 @@
     "199": {
       "bib": "199",
       "name": "Виталий Суходольский",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/199.png",
+      "photo": "/photo/199.png",
       "age": 21,
       "level": "МС",
       "city": "Владимир",
@@ -710,6 +760,7 @@
     "123": {
       "bib": "123",
       "name": "Тимур Садыков",
+      "photo": "/photo/123.png",
       "age": 21,
       "level": "МС",
       "city": "Краснодар",
@@ -719,6 +770,7 @@
     "169": {
       "bib": "169",
       "name": "Сергей Щербаков",
+      "photo": "/photo/male-silhouette.png",
       "age": 19,
       "level": "МС",
       "city": "Владимир",
@@ -728,7 +780,7 @@
     "131": {
       "bib": "131",
       "name": "Егор Суков",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/131.png",
+      "photo": "/photo/131.png",
       "age": 18,
       "level": "МС",
       "city": "Владимир",
@@ -738,7 +790,7 @@
     "103": {
       "bib": "103",
       "name": "Всеволод Коротков",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/103.png",
+      "photo": "/photo/103.png",
       "age": 19,
       "level": "МС",
       "city": "Владимир",
@@ -748,6 +800,8 @@
     "129": {
       "bib": "129",
       "name": "Алексей Ростов",
+      "reserveStatus": "Резерв основного состава",
+      "photo": "/photo/129.png",
       "age": 32,
       "level": "МСМК",
       "city": "Владимир",
@@ -757,6 +811,7 @@
     "151": {
       "bib": "151",
       "name": "Закайн Фаузи Макаффри",
+      "photo": "/photo/male-silhouette.png",
       "age": 18,
       "level": "",
       "city": "Великобритания",
@@ -766,6 +821,7 @@
     "171": {
       "bib": "171",
       "name": "Богдан Ильинков",
+      "photo": "/photo/male-silhouette.png",
       "age": 20,
       "level": "",
       "city": "Белоруссия",
@@ -775,7 +831,7 @@
     "10": {
       "bib": "10",
       "name": "Юлия Бирюля",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/10.png",
+      "photo": "/photo/10.png",
       "age": 26,
       "level": "МС",
       "city": "Краснодар",
@@ -785,7 +841,7 @@
     "88": {
       "bib": "88",
       "name": "Юлия Николаева",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/88.png",
+      "photo": "/photo/88.png",
       "age": 20,
       "level": "МС",
       "city": "Казань",
@@ -795,7 +851,7 @@
     "22": {
       "bib": "22",
       "name": "Екатерина Третьякова",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/22.png",
+      "photo": "/photo/22.png",
       "age": 20,
       "level": "МС",
       "city": "Москва",
@@ -805,7 +861,7 @@
     "77": {
       "bib": "77",
       "name": "Ольга Мазаева",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/77.png",
+      "photo": "/photo/77.png",
       "age": 14,
       "level": "КМС",
       "city": "Зеленоград Москва",
@@ -815,7 +871,8 @@
     "52": {
       "bib": "52",
       "name": "Екатерина Андреева",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/52.png",
+      "photo": "/photo/52.png",
+      "reserveStatus": "Резерв основного состава",
       "age": 18,
       "level": "МС",
       "city": "Чебоксары",
@@ -825,7 +882,8 @@
     "3": {
       "bib": "3",
       "name": "Анастасия Бедрина",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/3.png",
+      "photo": "/photo/3.png",
+      "reserveStatus": "Резерв юниорского состава",
       "age": 18,
       "level": "МС",
       "city": "Великий Новгород",
@@ -835,6 +893,7 @@
     "92": {
       "bib": "92",
       "name": "Дилдора Арипова",
+      "photo": "/photo/92.png",
       "age": 22,
       "level": "МСМК",
       "city": "Узбекистан",
@@ -844,7 +903,7 @@
     "35": {
       "bib": "35",
       "name": "Вячеслав Витков",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/35.png",
+      "photo": "/photo/35.png",
       "age": 19,
       "level": "МС",
       "city": "Великий Новгород",
@@ -854,7 +913,7 @@
     "8": {
       "bib": "8",
       "name": "Максим Филин",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/8.png",
+      "photo": "/photo/8.png",
       "age": 20,
       "level": "МС",
       "city": "Москва",
@@ -864,7 +923,7 @@
     "67": {
       "bib": "67",
       "name": "Савелий Саурин",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/67.png",
+      "photo": "/photo/67.png",
       "age": 18,
       "level": "МС",
       "city": "Тюмень",
@@ -874,7 +933,7 @@
     "13": {
       "bib": "13",
       "name": "Андрей Дмитриев",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/13.png",
+      "photo": "/photo/13.png",
       "age": 20,
       "level": "МС",
       "city": "Кемерово",
@@ -884,17 +943,17 @@
     "69": {
       "bib": "69",
       "name": "Артём Селихов",
+      "photo": "/photo/69.png",
       "age": 19,
       "level": "МС",
       "city": "Санкт-П.",
       "accolades": "Призер первенства России",
-      "team": "ГК ХК Спартак – Москва",
-      "photo": "/appts/Селихов-Артем---ГК-ХК-Спартак-Москва.png"
+      "team": "ГК ХК Спартак – Москва"
     },
     "23": {
       "bib": "23",
       "name": "Хусейн Халилов",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/23.png",
+      "photo": "/photo/23.png",
       "age": 16,
       "level": "КМС",
       "city": "Москва",
@@ -904,7 +963,8 @@
     "28": {
       "bib": "28",
       "name": "Иван Завричко",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/28.png",
+      "photo": "/photo/28.png",
+      "reserveStatus": "Резерв основного состава",
       "age": 22,
       "level": "МС",
       "city": "Москва",
@@ -914,7 +974,8 @@
     "7": {
       "bib": "7",
       "name": "Максим Погорелов",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/7.png",
+      "reserveStatus": "Резерв юниорского состава",
+      "photo": "/photo/7.png",
       "age": 17,
       "level": "МС",
       "city": "Москва",
@@ -924,6 +985,7 @@
     "4": {
       "bib": "4",
       "name": "Фархат Ариджан",
+      "photo": "/photo/male-silhouette.png",
       "age": 33,
       "level": "",
       "city": "Турция",
@@ -933,15 +995,21 @@
     "15": {
       "bib": "15",
       "name": "Хорхе Вега Лопес",
+      "fullName": "Хорхе Вега Лопес",
+      "photo": "/photo/15.png",
       "age": 21,
       "level": "",
+      "country": "Гватемала",
+      "countryCode": "GTM",
+      "flag": "/flags/guatemala.svg",
       "city": "Гватемала",
-      "accolades": "Победитель панамериканских игр",
+      "accolades": "ЛЕГИОНЕР — Победитель Панамериканских игр",
       "team": "ГК ХК Спартак – Москва"
     },
     "444": {
       "bib": "444",
       "name": "Ирина Комнова",
+      "photo": "/photo/444.png",
       "age": 21,
       "level": "МС",
       "city": "Новомосковск",
@@ -951,7 +1019,7 @@
     "411": {
       "bib": "411",
       "name": "Мария Третьякова",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/411.png",
+      "photo": "/photo/411.png",
       "age": 20,
       "level": "МС",
       "city": "Волгодонск",
@@ -961,7 +1029,7 @@
     "467": {
       "bib": "467",
       "name": "Елена Чурсина",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/467.png",
+      "photo": "/photo/467.png",
       "age": 17,
       "level": "МС",
       "city": "Сочи",
@@ -971,6 +1039,7 @@
     "474": {
       "bib": "474",
       "name": "Таисия Спирякина",
+      "photo": "/photo/474.png",
       "age": 16,
       "level": "МС",
       "city": "Подольск",
@@ -980,6 +1049,7 @@
     "477": {
       "bib": "477",
       "name": "Астхик Каспарова",
+      "photo": "/photo/477.png",
       "age": 17,
       "level": "МС",
       "city": "Ереван",
@@ -989,6 +1059,7 @@
     "443": {
       "bib": "443",
       "name": "Полина Губенкова",
+      "photo": "/photo/443.png",
       "age": 25,
       "level": "МС",
       "city": "Казань",
@@ -998,7 +1069,7 @@
     "417": {
       "bib": "417",
       "name": "Анастасия Семенова",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/417.png",
+      "photo": "/photo/417.png",
       "age": 14,
       "level": "КМС",
       "city": "Москва",
@@ -1008,6 +1079,7 @@
     "481": {
       "bib": "481",
       "name": "Ксения Зеляева",
+      "photo": "/photo/481.png",
       "age": 16,
       "level": "МС",
       "city": "Люберцы",
@@ -1017,15 +1089,18 @@
     "496": {
       "bib": "496",
       "name": "Давид Белявский",
+      "photo": "/photo/496.png",
       "age": 34,
       "level": "ЗМС",
       "city": "Воткинск",
       "accolades": "Олимпийский чемпион",
+      "title": "CAP — Капитан команды",
       "team": "Локомотив"
     },
     "416": {
       "bib": "416",
       "name": "Александр Чичеров",
+      "photo": "/photo/416.png",
       "age": 26,
       "level": "МСМК",
       "city": "Чистополь",
@@ -1035,7 +1110,7 @@
     "433": {
       "bib": "433",
       "name": "Михаил Худченко",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/433.png",
+      "photo": "/photo/433.png",
       "age": 25,
       "level": "МСМК",
       "city": "Тольятти",
@@ -1045,6 +1120,7 @@
     "450": {
       "bib": "450",
       "name": "Артем Гуськов",
+      "photo": "/photo/male-silhouette.png",
       "age": 20,
       "level": "МС",
       "city": "Орехово-Зуево",
@@ -1054,6 +1130,7 @@
     "434": {
       "bib": "434",
       "name": "Владислав Бабаян",
+      "photo": "/photo/434.png",
       "age": 19,
       "level": "МС",
       "city": "Волжский",
@@ -1063,7 +1140,7 @@
     "469": {
       "bib": "469",
       "name": "Даниил Новиков",
-      "photo": "https://sporttech-io-s3.eu-central-1.linodeobjects.com/2026-AG-GPL/photos/athletes/469.png",
+      "photo": "/photo/469.png",
       "age": 20,
       "level": "МС",
       "city": "Зеленодольск",
@@ -1073,11 +1150,17 @@
     "456": {
       "bib": "456",
       "name": "Егор Шарамков",
+      "fullName": "Шарамков Егор Игоревич",
+      "dateOfBirth": "1999-03-04",
+      "photo": "/photo/456.png",
       "alternateName": "Yahor Sharamkou",
       "age": 27,
       "level": "МСМК РБ",
+      "country": "Беларусь",
+      "countryCode": "BLR",
+      "flag": "/flags/belarus.svg",
       "city": "Беларусь",
-      "accolades": "Призер чемпионата Европы",
+      "accolades": "ЛЕГИОНЕР — Призер чемпионата Европы",
       "team": "Локомотив"
     }
   }

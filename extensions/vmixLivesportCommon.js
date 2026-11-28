@@ -33,6 +33,31 @@ function fullYearsFromDob(athlete, refDate = new Date()) {
     return String(age);
 }
 
+function formatYearsAgeText(years, locale = "en") {
+    if (years === undefined || years === null || years === "") {
+        return "";
+    }
+    const yearsNumber = Number(years);
+    if (!Number.isFinite(yearsNumber)) {
+        return "";
+    }
+
+    if (String(locale ?? "en").toLowerCase().startsWith("ru")) {
+        const absoluteYears = Math.abs(yearsNumber);
+        const mod100 = absoluteYears % 100;
+        const mod10 = absoluteYears % 10;
+        let noun = "лет";
+        if (mod10 === 1 && mod100 !== 11) {
+            noun = "год";
+        } else if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) {
+            noun = "года";
+        }
+        return `${years} ${noun}`;
+    }
+
+    return `${years} ${yearsNumber === 1 ? "year" : "years"}`;
+}
+
 function ensurePngImageUrl(url) {
     if (url === undefined || url === null || url === "") {
         return "";
@@ -497,6 +522,7 @@ function apparatusParameter(config, multiple = false) {
 export {
     getName,
     fullYearsFromDob,
+    formatYearsAgeText,
     ensurePngImageUrl,
     normalizeImageUrlHost,
     transformIds,
