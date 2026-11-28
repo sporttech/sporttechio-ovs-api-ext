@@ -48,7 +48,10 @@ export function resolveAthleteProfile(athlete, model, config, event, ovsBib) {
         level: preferred(athlete?.Level, record.level, config),
         city: preferred(cityFromOvs, record.city ?? team?.city, config),
         accolades: record.accolades ?? '',
+        reserveStatus: record.reserveStatus ?? '',
+        title: record.title || record.accolades || athlete?.Title || '',
         photo: preferred(athlete?.PhotoURL, record.photo, config),
+        flag: record.flag ?? '',
         representing: value(record.representing, value(team?.representing, selected)),
         rawRepresenting: raw
     };

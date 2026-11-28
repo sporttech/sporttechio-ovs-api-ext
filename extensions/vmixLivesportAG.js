@@ -2,13 +2,15 @@ import { getName, transformIds, splitStartListChunks, splitResultsChunks,
         updateFrameData, bindTeam, bindTeam2, bindTeamFlag, recentGroups, 
         loadCommonConfig, getPerformanceRepresentation,
         registerCommonEndpoints, stageIdsParameter, chunkSizeParameter,
-        ensurePngImageUrl, normalizeImageUrlHost,
+        ensurePngImageUrl, normalizeImageUrlHost, formatYearsAgeText,
         apparatusParameter, F_PUBLISHED} from './vmixLivesportCommon.js';
 import { splitSessionPerformancesByRotationAndAppt } from '../model/AG/session.transform.js';
 import { getTeamRank, getTeamScore } from '../model/AG/performance.utils.js';
 import { FrameSubState, getIRMCode } from '../model/constants/frameStates.js';
 import { resolveAthleteProfile, matchKey } from './athleteProfile.js';
 import { registerEndpoint } from '../logRoutes.js';
+import { existsSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
 let M = {};
 
 let OVS = "";
@@ -20,6 +22,7 @@ let config = {
 };
 let appMap = {};
 const warnedMatchKeys = new Set();
+const gplPublishedFrameHistory = new Map();
 
 const APPARATUS_IRM_SUBSTATES = [
     FrameSubState.DNS,
@@ -35,6 +38,11 @@ const FRAME_STATE_KEYS = ["State"];
 const FRAME_SUBSTATE_KEYS = ["SubState", "Substate", "SubState_G", "Substate_G", "Subsate"];
 const PERFORMANCE_STATE_KEYS = ["State_G", "State"];
 const PERFORMANCE_SUBSTATE_KEYS = ["SubState_G", "Substate_G", "SubState", "Substate", "Subsate"];
+
+const SILHOUETTE_PATHS = {
+    male: '/photo/male-silhouette.png',
+    female: '/photo/female-silhouette.png'
+};
 
 function pickNumeric(source, keys) {
     if (!source) {
@@ -73,13 +81,24 @@ function imageBaseUrl() {
     return process.env.ASSET_BASE_URL || OVS;
 }
 
-function publicImageUrl(url, req) {
+function gplRepresentingUrl() {
+    const representing = config.GPLRepresenting || 'RUS';
+    return `${String(imageBaseUrl() || '').replace(/\/+$/, '')}/static/img/assets/named/${representing}`;
+}
+
+function publicImageUrl(url) {
     const imageUrl = ensurePngImageUrl(url);
     if (!imageUrl) return "";
-    const host = req.get('host');
-    if (!host) return imageUrl;
+    const port = process.env.PORT || 3000;
+    let baseUrl = `http://localhost:${port}`;
     try {
-        return new URL(imageUrl, `${req.protocol}://${host}`).toString();
+        const ovsUrl = new URL(process.env.OVS_URL || OVS);
+        baseUrl = `http://${ovsUrl.hostname}:${port}`;
+    } catch {
+        // Keep the localhost fallback when OVS_URL is absent or invalid.
+    }
+    try {
+        return new URL(imageUrl, `${String(baseUrl).replace(/\/+$/, '')}/`).toString();
     } catch {
         return imageUrl;
     }
@@ -98,6 +117,22 @@ function profile(athlete, event) {
     return resolveAthleteProfile(athlete, M, config, event, getBibValue(athlete));
 }
 
+function photoWithFallback(url, athlete) {
+    const imageUrl = ensurePngImageUrl(url);
+    if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
+    if (imageUrl) {
+        try {
+            const pathname = decodeURIComponent(new URL(imageUrl, 'http://local').pathname);
+            const staticRoot = resolve('static');
+            const imagePath = resolve(staticRoot, pathname.replace(/^\/+/, ''));
+            if (imagePath.startsWith(`${staticRoot}${sep}`) && existsSync(imagePath)) return imageUrl;
+        } catch {
+            // Invalid or unavailable local paths use the gender silhouette below.
+        }
+    }
+    return SILHOUETTE_PATHS[gplGender(athlete)] || '';
+}
+
 function athleteValue(athlete, event, field) {
     if (config.EnableAthleteEnrichment !== true) {
         if (field === 'bib') return getBibValue(athlete);
@@ -105,14 +140,19 @@ function athleteValue(athlete, event, field) {
         if (field === 'repr') return bindTeam(athlete, config, event);
         if (field === 'repr2') return bindTeam2(athlete, config, event);
         if (field === 'logo') return bindTeamFlag(athlete, config, OVS, event);
-        if (field === 'photo') return ensurePngImageUrl(athlete?.PhotoURL);
+        if (field === 'photo') return photoWithFallback(athlete?.PhotoURL, athlete);
         return '';
     }
     const resolved = profile(athlete, event);
+    if (field === 'ageText') return formatYearsAgeText(resolved.age, config.locale || 'ru');
     if (field === 'repr') return resolved.record.representing || resolved.team?.representing || resolved.team?.name || resolved.representing;
     if (field === 'repr2') return resolved.record.representing2 || resolved.team?.representing2 || resolved.team?.name2 || resolved.team?.name || resolved.representing;
-    if (field === 'logo') return normalizeImageUrlHost(resolved.team?.flag, imageBaseUrl()) || bindTeamFlag({ ...athlete, Representing: resolved.representing }, config, OVS, event);
-    if (field === 'photo') return ensurePngImageUrl(resolved.photo);
+    if (field === 'logo') {
+        return publicImageUrl(resolved.flag)
+            || normalizeImageUrlHost(resolved.team?.flag, imageBaseUrl())
+            || bindTeamFlag({ ...athlete, Representing: resolved.representing }, config, OVS, event);
+    }
+    if (field === 'photo') return photoWithFallback(resolved.photo, athlete);
     return resolved[field] ?? '';
 }
 
@@ -150,9 +190,18 @@ function teamResultValue(athlete, event, key) {
 
 function addAthleteColumns(frameData, performances, event) {
     if (config.EnableAthleteEnrichment !== true) return;
-    for (const field of ['age', 'level', 'city', 'accolades']) {
+    for (const field of ['age', 'ageText', 'level', 'city', 'accolades', 'reserveStatus']) {
         updateFrameData(frameData, field, performances, p => athleteValue(p.athlete, event, field));
     }
+}
+
+function silhouetteUrl(athlete) {
+    return publicImageUrl(SILHOUETTE_PATHS[gplGender(athlete)] || '');
+}
+
+function addVmixTitleColumns(frameData, performances) {
+    updateFrameData(frameData, 'title', performances, () => '');
+    updateFrameData(frameData, 'silhouette', performances, p => silhouetteUrl(p.athlete));
 }
 
 function resolveFrameIRM(frame, allowedSubstates) {
@@ -185,6 +234,7 @@ function proccessStartListChunk(chunk) {
 	updateFrameData(frameData, "repr", chunk.performances, p => athleteValue(p.athlete, chunk.event, 'repr'));
 	updateFrameData(frameData, "logo", chunk.performances, p => athleteValue(p.athlete, chunk.event, 'logo'));
 	updateFrameData(frameData, "PhotoURL", chunk.performances, p => athleteValue(p.athlete, chunk.event, 'photo'));
+	addVmixTitleColumns(frameData, chunk.performances);
 	addAthleteColumns(frameData, chunk.performances, chunk.event);
 	if (config.AddRawRepresentingColumn === true) {
 		updateFrameData(frameData, "rawRepr", chunk.performances, ( p ) => getRawRepresenting(p.athlete));
@@ -216,6 +266,7 @@ function proccessSessionChunk(chunk) {
     }
 	updateFrameData(frameData, "logo", chunk.performances, p => athleteValue(p.athlete, chunk.event, 'logo'));
 	updateFrameData(frameData, "PhotoURL", chunk.performances, p => athleteValue(p.athlete, chunk.event, 'photo'));
+	addVmixTitleColumns(frameData, chunk.performances);
 	if (config.AddRawRepresentingColumn === true) {
 		updateFrameData(frameData, "rawRepr", chunk.performances, ( p ) => getRawRepresenting(p.athlete));
 	}
@@ -239,7 +290,8 @@ function proccessSessionChunk(chunk) {
         return p.frame?.TeamPoints_G !== undefined && p.frame.TeamPoints_G !== null ? String(p.frame.TeamPoints_G) : "";
     });
     updateFrameData(frameData, "performanceTeamPoints", chunk.performances, ( p ) => { 
-        return (p.performance?.TeamPoints_G !== undefined && p.performance.TeamPoints_G !== null) || (p.TeamPoints_G !== undefined && p.TeamPoints_G !== null) ? String(p.performance?.TeamPoints_G || p.TeamPoints_G) : "";
+        const points = p.performance?.TeamPoints_G ?? p.TeamPoints_G;
+        return points !== undefined && points !== null ? String(points) : "";
     });
     frameData.competition = chunk?.competition?.Title,
 	frameData.event = chunk.event.Title;
@@ -272,6 +324,7 @@ function proccessResultsChunk(chunk) {
     }
 	updateFrameData(frameData, "logo", chunk.performances, p => athleteValue(p.athlete, chunk.event, 'logo'));
 	updateFrameData(frameData, "PhotoURL", chunk.performances, p => athleteValue(p.athlete, chunk.event, 'photo'));
+	addVmixTitleColumns(frameData, chunk.performances);
 	if (config.AddRawRepresentingColumn === true) {
 		updateFrameData(frameData, "rawRepr", chunk.performances, ( p ) => getRawRepresenting(p.athlete));
 	}
@@ -498,6 +551,10 @@ function onResultsLists(s_sids, chunkSize) {
                 }
                 if (p.TeamPoints_G !== undefined && p.TeamPoints_G !== null) {
                     pout.performanceTeamPoints = p.TeamPoints_G;
+                }
+                const lastPublishedFrame = latestPublishedFrame(p);
+                if (lastPublishedFrame?.TeamPoints_G !== undefined && lastPublishedFrame.TeamPoints_G !== null) {
+                    pout.frameTeamPoints = lastPublishedFrame.TeamPoints_G;
                 }
                 if (p.Team !== undefined && p.Team !== null && p.Team >= 0) {
                     pout.teamID = p.Team;
@@ -741,6 +798,8 @@ function proccessTeamResultsChunk(chunk) {
 	}
 	updateFrameData(frameData, "bib", chunk.performances, ( p ) => { return getBibValue(p.athlete); });
 	updateFrameData(frameData, "teamID", chunk.performances, ( p ) => { return p.teamID !== undefined ? String(p.teamID) : ""; });
+	updateFrameData(frameData, "title", chunk.performances, () => "");
+	updateFrameData(frameData, "silhouette", chunk.performances, () => "");
 	
 	// Add dynamic fields for each apparatus team score
 	if (chunk.stage && chunk.stage.FrameTypes) {
@@ -857,9 +916,11 @@ function buildGroupRows(groups) {
                     ...(config.AddRepr2Column === true && { repr2: athleteValue(a, e, 'repr2') }),
                     ...(config.EnableAthleteEnrichment === true && {
                         age: athleteValue(a, e, 'age'),
+                        ageText: athleteValue(a, e, 'ageText'),
                         level: athleteValue(a, e, 'level'),
                         city: athleteValue(a, e, 'city'),
-                        accolades: athleteValue(a, e, 'accolades')
+                        accolades: athleteValue(a, e, 'accolades'),
+                        reserveStatus: athleteValue(a, e, 'reserveStatus')
                     }),
                     ...(config.AddRawRepresentingColumn === true && { rawRepr: getRawRepresenting(a) }),
                     scoreTotal: (p.MarkTTT_G / 1000).toFixed(3),
@@ -873,6 +934,8 @@ function buildGroupRows(groups) {
                     competitionTitle: c.Title,
                     logo: athleteValue(a, e, 'logo'),
                     PhotoURL: athleteValue(a, e, 'photo'),
+                    title: '',
+                    silhouette: silhouetteUrl(a),
                     appIcon: config.apparatus[aptID].icon,
                     scorePrevRoutine: undefined,
                     scoreAllRound: p.MarkAllRoundSummaryTTT_G ? (p.MarkAllRoundSummaryTTT_G / 1000).toFixed(3) : undefined,
@@ -952,6 +1015,66 @@ function gplScore(value) {
     return Number.isFinite(score) ? (score / 1000).toFixed(3) : '';
 }
 
+function trackGPLPublishedFrames(updateM) {
+    for (const [updatedFrameId, updatedFrame] of Object.entries(updateM?.Frames || {})) {
+        const frameId = updatedFrame.ID ?? updatedFrameId;
+        const frame = M.Frames?.[frameId] || updatedFrame;
+        const performanceId = frame?.PerformanceID;
+        if (performanceId === undefined || performanceId === null) continue;
+
+        const performanceKey = String(performanceId);
+        const history = gplPublishedFrameHistory.get(performanceKey) || [];
+        const frameKey = String(frameId);
+        const isPublished = frame.State === F_PUBLISHED && Number.isFinite(Number(frame.TMarkTTT_G));
+
+        if (isPublished) {
+            // The most recent published-frame event determines the live GPL score.
+            gplPublishedFrameHistory.set(performanceKey, [
+                ...history.filter(id => String(id) !== frameKey),
+                frameId
+            ]);
+            continue;
+        }
+
+        const withoutFrame = history.filter(id => String(id) !== frameKey);
+        if (withoutFrame.length > 0) {
+            gplPublishedFrameHistory.set(performanceKey, withoutFrame);
+        } else {
+            gplPublishedFrameHistory.delete(performanceKey);
+        }
+    }
+}
+
+function latestPublishedFrame(performance) {
+    const liveHistory = gplPublishedFrameHistory.get(String(performance?.ID)) || [];
+    for (let index = liveHistory.length - 1; index >= 0; index--) {
+        const frame = M.Frames?.[liveHistory[index]];
+        if (frame?.State === F_PUBLISHED && Number.isFinite(Number(frame.TMarkTTT_G))) {
+            return frame;
+        }
+    }
+
+    const publishedFrames = orderedValues(performance?.Frames)
+        .map((frameId, index) => ({ frame: M.Frames?.[frameId], index }))
+        .filter(({ frame }) => frame?.State === F_PUBLISHED && Number.isFinite(Number(frame.TMarkTTT_G)));
+    if (publishedFrames.length === 0) return null;
+
+    publishedFrames.sort((left, right) => {
+        const leftRotation = left.frame.Rotation_G === undefined || left.frame.Rotation_G === null
+            ? NaN : Number(left.frame.Rotation_G);
+        const rightRotation = right.frame.Rotation_G === undefined || right.frame.Rotation_G === null
+            ? NaN : Number(right.frame.Rotation_G);
+        const leftOrder = Number.isFinite(leftRotation) ? leftRotation : left.index;
+        const rightOrder = Number.isFinite(rightRotation) ? rightRotation : right.index;
+        return leftOrder - rightOrder || left.index - right.index;
+    });
+    return publishedFrames.at(-1).frame;
+}
+
+function gplTeamPoints(value) {
+    return value !== undefined && value !== null ? String(value) : '';
+}
+
 function orderedValues(value) {
     if (Array.isArray(value)) return value;
     if (!value || typeof value !== 'object') return [];
@@ -968,6 +1091,40 @@ function gplApparatus(stage) {
             return { id, name, index };
         })
         .filter(item => item.id !== undefined && item.name && !['REST', 'VAULT2'].includes(item.name));
+}
+
+function gplPlaceholderRow(groupIndex, gender, apparatus, { logo = '', teamID = '' } = {}) {
+    const placeholderImage = silhouetteUrl({ Gender: gender });
+    const row = {
+        event: '',
+        stage: '',
+        group: groupIndex + 1,
+        order: '',
+        teamID,
+        gender,
+        name: '',
+        givenName: '',
+        surname: '',
+        age: '',
+        ageText: '',
+        representing: '',
+        Representing: '',
+        bib: '',
+        scoreTotal: '',
+        city: '',
+        photo: placeholderImage,
+        logo,
+        title: '',
+        silhouette: placeholderImage,
+        reserveStatus: '',
+        lastScore: '',
+        frameTeamPoints: '',
+        performanceTeamPoints: ''
+    };
+    for (const app of apparatus) {
+        row[`score_${app.name}`] = '';
+    }
+    return row;
 }
 
 function onGPL(req, selectedGroupIndices = null, selectedGender = null) {
@@ -989,12 +1146,14 @@ function onGPL(req, selectedGroupIndices = null, selectedGender = null) {
         if (selectedGroupIndices && !selectedGroupIndices.includes(groupIndex)) continue;
         const group = M.Groups?.[groupId];
         const teamId = groupTeamIds[groupIndex];
+        const logoByGender = { male: '', female: '' };
+        let groupLogo = '';
         for (const [performanceIndex, performanceId] of (group?.Performances || []).entries()) {
             const performance = M.Performances?.[performanceId];
             if (!performance) continue;
             if (teamId !== undefined && String(performance.Team) !== String(teamId)) continue;
             const performanceFrames = orderedValues(performance.Frames);
-            const previous = M.Performances?.[performance.PrevPerformanceID_G];
+            const lastPublishedFrame = latestPublishedFrame(performance);
             const athleteIds = Array.isArray(performance.Athletes) ? performance.Athletes : [performance.Athletes];
             for (const athleteId of athleteIds) {
                 const athlete = M.Athletes?.[athleteId];
@@ -1002,6 +1161,11 @@ function onGPL(req, selectedGroupIndices = null, selectedGender = null) {
                 const profileData = profile(athlete, M.Event);
                 const gender = gplGender(athlete);
                 if (selectedGender && gender !== selectedGender) continue;
+                const logo = athleteValue(athlete, M.Event, 'logo');
+                if (logo) {
+                    if (!logoByGender[gender]) logoByGender[gender] = logo;
+                    if (!groupLogo) groupLogo = logo;
+                }
                 const row = {
                     event: M.Event?.Title || '',
                     stage: stage.Title || stage.Name || String(stageId),
@@ -1010,15 +1174,23 @@ function onGPL(req, selectedGroupIndices = null, selectedGender = null) {
                     teamID: performance.Team ?? '',
                     gender,
                     name: profileData.name || '',
+                    givenName: athlete.GivenName || '',
+                    surname: athlete.Surname || '',
                     age: profileData.age || '',
+                    ageText: formatYearsAgeText(profileData.age, config.locale || 'ru'),
                     representing: athlete.Representing || '',
+                    Representing: gplRepresentingUrl(),
                     bib: profileData.bib || '',
                     scoreTotal: gplScore(performance.MarkTTT_G),
                     city: profileData.city || '',
-                    photo: publicImageUrl(profileData.photo, req),
-                    logo: athleteValue(athlete, M.Event, 'logo'),
-                    title: profileData.record?.accolades || athlete.Title || '',
-                    lastScore: gplScore(previous?.MarkTTT_G)
+                    photo: publicImageUrl(photoWithFallback(profileData.photo, athlete)),
+                    logo,
+                    title: '',
+                    silhouette: silhouetteUrl(athlete),
+                    reserveStatus: profileData.reserveStatus || '',
+                    lastScore: gplScore(lastPublishedFrame?.TMarkTTT_G),
+                    frameTeamPoints: gplTeamPoints(lastPublishedFrame?.TeamPoints_G),
+                    performanceTeamPoints: gplTeamPoints(performance.TeamPoints_G)
                 };
                 for (const app of apparatus) {
                     const frame = M.Frames?.[performanceFrames[app.index]];
@@ -1026,6 +1198,13 @@ function onGPL(req, selectedGroupIndices = null, selectedGender = null) {
                 }
                 rows.push(row);
             }
+        }
+        const placeholderGenders = selectedGender ? [selectedGender] : ['male', 'female'];
+        for (const gender of placeholderGenders) {
+            rows.push(gplPlaceholderRow(groupIndex, gender, apparatus, {
+                logo: logoByGender[gender] || groupLogo || '',
+                teamID: teamId ?? ''
+            }));
         }
     }
     return rows;
@@ -1036,7 +1215,9 @@ export async function register(app, model, addUpdateListner) {
     M = model;
     [OVS, config] = await loadCommonConfig("CONFIG_VMIX_LIVESPORT_AG_FILE", config);
     warnedMatchKeys.clear();
+    gplPublishedFrameHistory.clear();
     buildApptMap(config);
+    addUpdateListner(trackGPLPublishedFrames);
     registerCommonEndpoints(app, config, M, addUpdateListner, onStartLists, onResultsLists, onActiveGroups);
     registerEndpoint(app, {
         method: 'get', path: config.root + '/results/:sids/:appt/chunk/:size', title: 'Apparatus results',
