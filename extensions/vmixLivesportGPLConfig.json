@@ -10,6 +10,7 @@
   "AddRawRepresentingColumn": true,
   "AddRepr2Column": false,
   "GPLRepresenting": "RUS",
+  "GPLDefaultStage": 5,
   "ExtendSessionsWithResults": true,
   "frameState": {
     "0": "NSTART",
