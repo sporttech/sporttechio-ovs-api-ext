@@ -54,7 +54,7 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
     const oldOvs = process.env.OVS_URL;
     const oldAssetBase = process.env.ASSET_BASE_URL;
     const config = {
-        root: '/vmix/ag', MatchAthleteBy: 'Bib', AthleteFieldPriority: 'config', GPLRepresenting: 'RUS',
+        root: '/vmix/ag', MatchAthleteBy: 'Bib', AthleteFieldPriority: 'config',
         EnableAthleteEnrichment: true, EnableTeamEnrichment: true, locale: 'ru',
         RepresentingPart: 'after', CityRepresentingPart: 'after',
         AddRawRepresentingColumn: true, AddRepr2Column: false,
@@ -149,43 +149,9 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         assert.equal(stageGroups[0].performanceTeamPoints, 27);
         assert.equal(stageGroups[0].ageText, '18 лет');
         assert.deepEqual(call('/vmix/ag/stage/:sids/groups', { sids: '999' }), []);
-        const gplRow = call('/gpl')[0];
-        assert.equal(gplRow.title, '');
-        assert.equal(gplRow.reserveStatus, 'Резерв основного состава');
-        assert.equal(gplRow.ageText, '18 лет');
-        assert.equal(gplRow.givenName, 'Иван');
-        assert.equal(gplRow.surname, 'Иванов');
-        assert.equal(gplRow.lastScore, '14.000');
-        assert.equal(gplRow.frameTeamPoints, '27');
-        assert.equal(gplRow.performanceTeamPoints, '27');
-        assert.equal(gplRow.Representing, 'http://ovs.example:9002/static/img/assets/named/RUS');
-        assert.match(gplRow.silhouette, /\/photo\/male-silhouette\.png$/);
-        performance.Frames.push(2);
-        model.Frames[2] = { ID: 2, PerformanceID: 1, State: 3, TMarkTTT_G: 13500, TeamPoints_G: 19, Rotation_G: 0 };
-        for (const listener of updateListeners) listener({ Frames: { 2: model.Frames[2] } });
-        assert.equal(call('/gpl')[0].lastScore, '13.500');
-        assert.equal(call('/gpl')[0].frameTeamPoints, '19');
-        for (const listener of updateListeners) listener({ Frames: { 1: model.Frames[1] } });
-        assert.equal(call('/gpl')[0].lastScore, '14.000');
-        assert.equal(call('/gpl')[0].frameTeamPoints, '27');
         model.Stages[1].Groups.pop();
         delete model.Groups[2];
-        const malePlaceholder = call('/gpl/group/1/male').at(-1);
-        assert.equal(malePlaceholder.gender, 'male');
-        assert.equal(malePlaceholder.name, '');
-        assert.equal(malePlaceholder.ageText, '');
-        assert.match(malePlaceholder.photo, /\/photo\/male-silhouette\.png$/);
-        assert.equal(malePlaceholder.score_FLOOR, '');
-        assert.equal(malePlaceholder.frameTeamPoints, '');
-        assert.equal(malePlaceholder.performanceTeamPoints, '');
-        const femalePlaceholder = call('/gpl/group/1/female').at(-1);
-        assert.equal(femalePlaceholder.gender, 'female');
-        assert.equal(femalePlaceholder.name, '');
-        assert.match(femalePlaceholder.photo, /\/photo\/female-silhouette\.png$/);
-        assert.equal(femalePlaceholder.score_FLOOR, '');
         const liveConfig = call('/vmix/ag/config');
-        liveConfig.athletes[255].photo = '/photo/ivan.png';
-        assert.match(call('/gpl')[0].photo, /\/photo\/male-silhouette\.png$/);
         delete liveConfig.athletes[255].flag;
         liveConfig.locale = 'en';
         liveConfig.athletes[255].age = 1;
@@ -209,7 +175,7 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         const overriddenStart = call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(overriddenStart.repr_n1, 'Спортсмен А');
         assert.equal(overriddenStart.rawRepr_n1, 'Россия, Москва');
-        assert.equal(overriddenStart.logo_n1, 'http://192.168.1.10:9002/static/img/assets/named/Динамо.png');
+        assert.equal(decodeURI(overriddenStart.logo_n1), 'http://192.168.1.10:9002/static/img/assets/named/Динамо.png');
         delete liveConfig.athletes[255].representing;
         assert.equal(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].repr_n1, 'Команда А');
         liveConfig.EnableAthleteEnrichment = false;

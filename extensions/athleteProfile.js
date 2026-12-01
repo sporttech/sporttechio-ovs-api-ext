@@ -56,3 +56,32 @@ export function resolveAthleteProfile(athlete, model, config, event, ovsBib) {
         rawRepresenting: raw
     };
 }
+
+export function getBibValue(athlete, config) {
+    if (!athlete) {
+        return "";
+    }
+    if (config.UseAthleteIDInsteadOfBib === true) {
+        return athlete.ID !== undefined && athlete.ID !== null ? String(athlete.ID) : "";
+    }
+    if (athlete.Bib !== undefined && athlete.Bib !== null && athlete.Bib !== "") {
+        return String(athlete.Bib);
+    }
+    return athlete.ExternalID !== undefined && athlete.ExternalID !== null ? String(athlete.ExternalID) : "";
+}
+
+export function createAthleteProfileResolver(model, config) {
+    const warnedMatchKeys = new Set();
+    return (athlete, event) => {
+        const field = config.MatchAthleteBy;
+        const key = matchKey(athlete?.[field]);
+        if (field && key && Object.hasOwn(config.athletes || {}, key) && !warnedMatchKeys.has(key)) {
+            const count = Object.values(model.Athletes || {}).filter(a => matchKey(a?.[field]) === key).length;
+            if (count > 1) {
+                console.warn(`Athlete match ${field}=${key} is ambiguous; config data skipped`);
+                warnedMatchKeys.add(key);
+            }
+        }
+        return resolveAthleteProfile(athlete, model, config, event, getBibValue(athlete, config));
+    };
+}

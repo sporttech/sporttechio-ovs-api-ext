@@ -58,27 +58,23 @@ function formatYearsAgeText(years, locale = "en") {
     return `${years} ${yearsNumber === 1 ? "year" : "years"}`;
 }
 
-function ensurePngImageUrl(url) {
-    if (url === undefined || url === null || url === "") {
-        return "";
+function publicImageUrl(url) {
+    const imageUrl = String(url ?? '').trim();
+    if (!imageUrl || /^(?:https?:)?\/\//i.test(imageUrl)) return imageUrl;
+    const base = process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`;
+    try {
+        return new URL(imageUrl.replace(/^\/+/, ''), `${base.replace(/\/+$/, '')}/`).toString();
+    } catch {
+        return imageUrl;
     }
-    const value = String(url);
-    if (/\.[a-z0-9]+([?#].*)?$/i.test(value)) {
-        return value;
-    }
-    const suffixIndex = value.search(/[?#]/);
-    if (suffixIndex === -1) {
-        return `${value}.png`;
-    }
-    return `${value.slice(0, suffixIndex)}.png${value.slice(suffixIndex)}`;
 }
 
 function isLoopbackHost(hostname) {
-    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
 }
 
 function normalizeImageUrlHost(url, baseUrl) {
-    const imageUrl = ensurePngImageUrl(url);
+    const imageUrl = String(url ?? '').trim();
     if (!imageUrl || !baseUrl) {
         return imageUrl;
     }
@@ -88,10 +84,17 @@ function normalizeImageUrlHost(url, baseUrl) {
         if (!isLoopbackHost(parsedImageUrl.hostname) || isLoopbackHost(parsedBaseUrl.hostname)) {
             return imageUrl;
         }
-        return `${parsedBaseUrl.origin}${imageUrl.slice(parsedImageUrl.origin.length)}`;
+        const basePath = parsedBaseUrl.pathname.replace(/\/+$/, '');
+        const imagePath = parsedImageUrl.pathname;
+        const prefix = imagePath.startsWith(`${basePath}/`) ? '' : basePath;
+        return `${parsedBaseUrl.origin}${prefix}${imagePath}${parsedImageUrl.search}${parsedImageUrl.hash}`;
     } catch {
         return imageUrl;
     }
+}
+
+function teamFlagUrl(flag, ovs) {
+    return publicImageUrl(normalizeImageUrlHost(flag, process.env.ASSET_BASE_URL || ovs));
 }
 
 function transformIds(s_ids, chunkSize, M, chunkFunction, mapFunction) {
@@ -335,8 +338,13 @@ function bindTeam2(a, config, event) {
     }
     return representing;
 }
+function ovsNamedAssetUrl(name, ovs) {
+    if (!name) return '';
+    const base = process.env.ASSET_BASE_URL || ovs;
+    return `${base.replace(/\/+$/, '')}/static/img/assets/named/${encodeURIComponent(name)}`;
+}
+
 function bindTeamFlag(a, config, OVS, event) {
-    const imageBaseUrl = process.env.ASSET_BASE_URL || OVS;
     let representing = a.Representing;
     
     // Применяем логику разбиения по запятой, если включена
@@ -344,10 +352,9 @@ function bindTeamFlag(a, config, OVS, event) {
         representing = processRepresenting(representing, config, event);
     }
     
-    if (representing in config.teams && config.teams[representing].flag !== "") {
-        return normalizeImageUrlHost(config.teams[representing].flag, imageBaseUrl);
-    }
-    return normalizeImageUrlHost(`${ OVS }/static/img/assets/named/${ representing }`, imageBaseUrl);
+    const flag = config.teams?.[representing]?.flag;
+    if (flag) return teamFlagUrl(flag, OVS);
+    return ovsNamedAssetUrl(representing, OVS);
 }
 
 const recentFramesInFoucs = new buffer(10);
@@ -523,8 +530,9 @@ export {
     getName,
     fullYearsFromDob,
     formatYearsAgeText,
-    ensurePngImageUrl,
-    normalizeImageUrlHost,
+    publicImageUrl,
+    teamFlagUrl,
+    ovsNamedAssetUrl,
     transformIds,
     splitStartListChunks,
     splitResultsChunks,

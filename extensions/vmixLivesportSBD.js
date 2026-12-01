@@ -8,7 +8,6 @@ import {
     updateFrameData,
     bindTeam,
     bindTeamFlag,
-    ensurePngImageUrl,
     recentGroups,
     loadCommonConfig,
     registerCommonEndpoints,
@@ -43,11 +42,7 @@ function getShortInfo(athlete) {
 }
 
 function getPhotoURL(athlete) {
-    // Different OVS/model variants may use different casing for photo URL field.
-    return ensurePngImageUrl(
-        athlete?.PhotoURL ??
-        ""
-    );
+    return athlete?.PhotoURL ?? "";
 }
 
 function formatScoreValue(scoreVal) {

@@ -38,6 +38,7 @@ function getObjectSize(obj) {
 const app = express();
 const port = process.env.PORT || 3000;
 const ip = internalIpV4Sync();
+process.env.PUBLIC_URL ||= `http://${ip || 'localhost'}:${port}`;
 
 const ovsUrl = process.env.OVS_URL;
 if (!ovsUrl) {
@@ -169,10 +170,6 @@ function processEventSourceMessage(rawData, isChunked = false) {
         const start = process.hrtime();
         const startMemory = process.memoryUsage();
         
-        if (shouldClearModel) {
-            clearModel();
-        }
-        
         // Декодируем BASE64/GZIP если нужно
         const { data: decodedData, isCompressed } = decodeB64GzipData(rawData);
         
@@ -198,6 +195,8 @@ function processEventSourceMessage(rawData, isChunked = false) {
         console.log(clc.yellow('Model size before update:'), `${beforeModelSize.toFixed(2)}MB`);
 
         // Apply update with memory monitoring
+        const modelReset = shouldClearModel;
+        if (modelReset) clearModel();
         applyUpdate(model, update);
         model.lastUpdate = new Date();
         
@@ -209,7 +208,7 @@ function processEventSourceMessage(rawData, isChunked = false) {
         // Notify listeners with error handling
         updateListners.forEach((ul) => {
             try {
-                ul(update, model);
+                ul(update, model, { modelReset });
             } catch (e) {
                 console.error(clc.red('Model update listener failed:'), e);
             }
