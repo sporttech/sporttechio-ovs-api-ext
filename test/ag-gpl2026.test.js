@@ -5,17 +5,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { athleteRecord, resolveAthleteProfile, representingPart } from '../extensions/athleteProfile.js';
 import { register } from '../extensions/vmixLivesportAG.js';
-import { formatYearsAgeText } from '../extensions/vmixLivesportCommon.js';
+import { formatYearsAgeText, fullYearsFromDob } from '../extensions/vmixLivesportCommon.js';
 
-test('Russian age text uses the correct year form', () => {
-    const expected = new Map([
-        [1, '1 год'], [2, '2 года'], [4, '4 года'], [5, '5 лет'],
-        [11, '11 лет'], [12, '12 лет'], [14, '14 лет'], [17, '17 лет'],
-        [21, '21 год'], [22, '22 года'], [25, '25 лет']
-    ]);
-    for (const [age, text] of expected) {
-        assert.equal(formatYearsAgeText(age, 'ru'), text);
+test('age text uses Russian and English year forms', () => {
+    for (const [age, noun] of [[1, 'год'], [2, 'года'], [3, 'года'], [4, 'года'], [5, 'лет'], [11, 'лет'], [12, 'лет'], [13, 'лет'], [14, 'лет'], [21, 'год'], [22, 'года'], [23, 'года'], [24, 'года'], [25, 'лет']]) {
+        assert.equal(formatYearsAgeText(age, 'ru-RU'), `${age} ${noun}`);
     }
+    assert.equal(formatYearsAgeText(1), '1 year');
+    assert.equal(formatYearsAgeText(2, 'en'), '2 years');
+    assert.equal(formatYearsAgeText(''), '');
+    assert.equal(formatYearsAgeText('invalid'), '');
 });
 
 test('MatchAthleteBy reads a direct OVS field and rejects ambiguous or missing keys', () => {
@@ -56,7 +55,7 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
     const oldAssetBase = process.env.ASSET_BASE_URL;
     const config = {
         root: '/vmix/ag', MatchAthleteBy: 'Bib', AthleteFieldPriority: 'config', GPLRepresenting: 'RUS',
-        EnableAthleteEnrichment: true, EnableTeamEnrichment: true,
+        EnableAthleteEnrichment: true, EnableTeamEnrichment: true, locale: 'ru',
         RepresentingPart: 'after', CityRepresentingPart: 'after',
         AddRawRepresentingColumn: true, AddRepr2Column: false,
         teams: { A: { name: 'АГГА', description: 'Описание', results: { GPL24: 'ГПЛ 2024 — золото', GPL25: 'ГПЛ 2025 — бронза' }, flag: '' } },
@@ -89,6 +88,8 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         };
         const start = call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(start.name_n1, 'Иван Иванов');
+        assert.equal(start.ageText_n1, '18 лет');
+        assert.equal(start.ageText_n2, '');
         assert.equal(start.city_n1, 'Москва');
         assert.equal(start.ageText_n1, '18 лет');
         assert.equal(start.accolades_n1, 'Чемпион');
@@ -102,6 +103,7 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         athlete.Gender = 'male';
         const results = call('/vmix/ag/results/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(results.level_n1, 'МС');
+        assert.equal(results.ageText_n1, '18 лет');
         assert.equal(results.PhotoURL_n1, 'https://cfg.example/ivan.jpg');
         assert.equal(results.frameTeamPoints_n1, '27');
         assert.equal(results.performanceTeamPoints_n1, '27');
@@ -121,6 +123,7 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         assert.equal(team.silhouette_n1, '');
         const session = call('/vmix/ag/sessions/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(session.age_n1, 18);
+        assert.equal(session.ageText_n1, '18 лет');
         assert.equal(session.frameTeamPoints_n1, '27');
         assert.equal(session.performanceTeamPoints_n1, '27');
         performance.TeamPoints_G = 0;
@@ -144,6 +147,7 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         assert.equal(stageGroups[0].accolades, 'Чемпион');
         assert.equal(stageGroups[0].frameTeamPoints, 27);
         assert.equal(stageGroups[0].performanceTeamPoints, 27);
+        assert.equal(stageGroups[0].ageText, '18 лет');
         assert.deepEqual(call('/vmix/ag/stage/:sids/groups', { sids: '999' }), []);
         const gplRow = call('/gpl')[0];
         assert.equal(gplRow.title, '');
@@ -183,6 +187,21 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         liveConfig.athletes[255].photo = '/photo/ivan.png';
         assert.match(call('/gpl')[0].photo, /\/photo\/male-silhouette\.png$/);
         delete liveConfig.athletes[255].flag;
+        liveConfig.locale = 'en';
+        liveConfig.athletes[255].age = 1;
+        assert.equal(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].ageText_n1, '1 year');
+        liveConfig.athletes[255].age = 'invalid';
+        assert.equal(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].ageText_n1, '');
+        liveConfig.athletes[255].age = '';
+        assert.equal(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].ageText_n1, '');
+        athlete.DateOfBirth = '2000-01-01';
+        liveConfig.AthleteFieldPriority = 'ovs';
+        const ovsAge = fullYearsFromDob(athlete);
+        const ovsStart = call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0];
+        assert.equal(ovsStart.age_n1, ovsAge);
+        assert.equal(ovsStart.ageText_n1, `${ovsAge} years`);
+        liveConfig.AthleteFieldPriority = 'config';
+        liveConfig.athletes[255].age = 18;
         liveConfig.teams.A.representing = 'Команда А';
         liveConfig.teams.A.flag = 'http://localhost:9002/static/img/assets/named/Динамо.png';
         process.env.ASSET_BASE_URL = 'http://192.168.1.10:9002';
@@ -197,12 +216,16 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         liveConfig.EnableTeamEnrichment = false;
         const plainStart = call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(plainStart.city_n1, undefined);
+        assert.equal(plainStart.age_n1, undefined);
+        assert.equal(plainStart.ageText_n1, undefined);
         assert.equal(plainStart.bib_n1, '255');
         assert.equal(plainStart.PhotoURL_n1, 'https://ovs.example/ivan.jpg');
         assert.equal(plainStart.title_n1, '');
         assert.match(plainStart.silhouette_n1, /\/photo\/male-silhouette\.png$/);
         const activePhoto = call('/vmix/ag/active-groups')[0];
         assert.equal(activePhoto.PhotoURL, 'https://ovs.example/ivan.jpg');
+        assert.equal(activePhoto.age, undefined);
+        assert.equal(activePhoto.ageText, undefined);
         delete athlete.Bib;
         assert.equal(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].bib_n1, '50');
         athlete.Bib = 255;
@@ -283,6 +306,86 @@ test('sortBy=TeamID orders teamresults by teamID while keeping ranks', async () 
         assert.equal(byTeamID.rank_n1, '02');
         assert.equal(byTeamID.teamID_n2, '2');
         assert.equal(byTeamID.rank_n2, '01');
+    } finally {
+        if (oldConfig === undefined) delete process.env.CONFIG_VMIX_LIVESPORT_AG_FILE; else process.env.CONFIG_VMIX_LIVESPORT_AG_FILE = oldConfig;
+        if (oldOvs === undefined) delete process.env.OVS_URL; else process.env.OVS_URL = oldOvs;
+        await rm(dir, { recursive: true, force: true });
+    }
+});
+
+test('AddApparatusAllRoundScoresToResults and AddApparatusScoresToResults add published apparatus columns to results', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ag-appt-ar-'));
+    const configFile = join(dir, 'config.json');
+    const oldConfig = process.env.CONFIG_VMIX_LIVESPORT_AG_FILE;
+    const oldOvs = process.env.OVS_URL;
+    const config = {
+        root: '/vmix/ag', teams: {},
+        AddApparatusAllRoundScoresToResults: true,
+        AddApparatusScoresToResults: true,
+        apparatus: {
+            1: { name: 'FLOOR', icon: '' },
+            2: { name: 'VAULT', icon: '' },
+            3: { name: 'VAULT2', icon: '' },
+            10: { name: 'REST', icon: '' },
+            4: { name: 'POMMEL', icon: '' }
+        },
+        frameState: { 3: 'PUBLISHED' }
+    };
+    const athlete = { ID: 1, Bib: 1, GivenName: 'A', Surname: 'One', Representing: 'T1' };
+    const performance = {
+        ID: 1, Athletes: [1], GroupID: 1, Rank_G: 1, MarkTTT_G: 28000, MarkAllRoundSummaryTTT_G: 28000,
+        MarkAllRoundVaultTTT_G: 14000, MarkVaultTTT_G: 14250, Frames: [1, 2, 3, 4, 5], FramePriorities: [1, 1, 1, 1, 1], FrameRanks_G: [1, 1, 1, 1, 1]
+    };
+    const model = {
+        Event: { Title: 'GPL' }, Athletes: { 1: athlete },
+        Competitions: { 1: { Title: 'Final', Stages: [1] } },
+        Stages: { 1: { ID: 1, CompetitionID: 1, Groups: [1], FrameTypes: [1, 2, 3, 10, 4], PerfomanceFramesLimit: 5 } },
+        Groups: { 1: { ID: 1, StageID: 1, Performances: [1] } },
+        Performances: { 1: performance },
+        Frames: {
+            1: { ID: 1, PerformanceID: 1, State: 3, TAllRoundMarkTTT_G: 0, TMarkTTT_G: 13500 },
+            2: { ID: 2, PerformanceID: 1, State: 3, TAllRoundMarkTTT_G: 14000, TMarkTTT_G: 14000 },
+            3: { ID: 3, PerformanceID: 1, State: 3, TAllRoundMarkTTT_G: 14100, TMarkTTT_G: 14100 },
+            4: { ID: 4, PerformanceID: 1, State: 3, TAllRoundMarkTTT_G: 0, TMarkTTT_G: 0 },
+            5: { ID: 5, PerformanceID: 1, State: 1, TAllRoundMarkTTT_G: 12500, TMarkTTT_G: 12500 }
+        }
+    };
+    const routes = new Map();
+    try {
+        await writeFile(configFile, JSON.stringify(config));
+        process.env.CONFIG_VMIX_LIVESPORT_AG_FILE = configFile;
+        process.env.OVS_URL = 'http://ovs.example';
+        await register({ get: (path, handler) => routes.set(path, handler) }, model, () => {});
+        const call = () => {
+            let value;
+            routes.get('/vmix/ag/results/:sids/chunk/:size')(
+                { params: { sids: '1', size: '8' } },
+                { json: data => { value = data; } }
+            );
+            return value[0];
+        };
+        const withFlag = call();
+        assert.equal(withFlag.ARScore_FLOOR_n1, '0.000');
+        assert.equal(withFlag.ARScore_VAULT_n1, '14.000');
+        assert.equal(withFlag.ARScore_POMMEL_n1, '');
+        assert.equal(withFlag.Score_FLOOR_n1, '13.500');
+        assert.equal(withFlag.Score_VAULT_n1, '14.250');
+        assert.equal(withFlag.Score_POMMEL_n1, '');
+        assert.equal(withFlag.Score_VAULT2_n1, undefined);
+        assert.equal(withFlag.Score_REST_n1, undefined);
+        assert.equal(withFlag.ARScore_VAULT2_n1, undefined);
+        const liveConfig = (() => {
+            let value;
+            routes.get('/vmix/ag/config')({}, { json: data => { value = data; } });
+            return value;
+        })();
+        liveConfig.AddApparatusAllRoundScoresToResults = false;
+        liveConfig.AddApparatusScoresToResults = false;
+        const withoutFlag = call();
+        assert.equal(withoutFlag.ARScore_FLOOR_n1, undefined);
+        assert.equal(withoutFlag.Score_FLOOR_n1, undefined);
+        assert.equal(withoutFlag.ARScore_VAULT_n1, undefined);
+        assert.equal(withoutFlag.Score_VAULT_n1, undefined);
     } finally {
         if (oldConfig === undefined) delete process.env.CONFIG_VMIX_LIVESPORT_AG_FILE; else process.env.CONFIG_VMIX_LIVESPORT_AG_FILE = oldConfig;
         if (oldOvs === undefined) delete process.env.OVS_URL; else process.env.OVS_URL = oldOvs;
