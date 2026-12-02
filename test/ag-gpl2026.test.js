@@ -58,8 +58,9 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         EnableAthleteEnrichment: true, EnableTeamEnrichment: true, locale: 'ru',
         RepresentingPart: 'after', CityRepresentingPart: 'after',
         AddRawRepresentingColumn: true, AddRepr2Column: false,
+        SilhouettePaths: { male: '/appts/floor.png', female: '/appts/floorw.png' },
         teams: { A: { name: 'АГГА', description: 'Описание', results: { GPL24: 'ГПЛ 2024 — золото', GPL25: 'ГПЛ 2025 — бронза' }, flag: '' } },
-        athletes: { 255: { bib: '255', name: 'Иван Иванов', age: 18, level: 'МС', city: 'Москва', accolades: 'Чемпион', title: 'CAP — Капитан команды', reserveStatus: 'Резерв основного состава', flag: '/flags/test.svg', photo: 'https://cfg.example/ivan.jpg', team: 'A' } },
+        athletes: { 255: { bib: '255', name: 'Иван Иванов', age: 18, level: 'МС', city: 'Москва', accolades: 'Чемпион', title: 'CAP — Капитан команды', reserveStatus: 'Резерв основного состава', flag: '/appts/rings.png', photo: 'https://cfg.example/ivan.jpg', team: 'A' } },
         apparatus: { 1: { name: 'FLOOR', icon: '' } }, frameState: { 3: 'PUBLISHED' }
     };
     const athlete = { ID: 1, Bib: 255, ExternalID: 50, GivenName: 'Иван', Surname: 'Иванов', Gender: 'male', Representing: 'Россия, Москва', PhotoURL: 'https://ovs.example/ivan.jpg' };
@@ -95,11 +96,11 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         assert.equal(start.accolades_n1, 'Чемпион');
         assert.equal(start.reserveStatus_n1, 'Резерв основного состава');
         assert.equal(start.PhotoURL_n1, 'https://cfg.example/ivan.jpg');
-        assert.match(start.logo_n1, /\/flags\/test\.svg$/);
+        assert.match(start.logo_n1, /\/appts\/rings\.png$/);
         assert.equal(start.title_n1, '');
-        assert.match(start.silhouette_n1, /\/photo\/male-silhouette\.png$/);
+        assert.match(start.silhouette_n1, /\/appts\/floor\.png$/);
         athlete.Gender = 'female';
-        assert.match(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].silhouette_n1, /\/photo\/female-silhouette\.png$/);
+        assert.match(call('/vmix/ag/startlists/:sids/chunk/:size', { sids: '1', size: '8' })[0].silhouette_n1, /\/appts\/floorw\.png$/);
         athlete.Gender = 'male';
         const results = call('/vmix/ag/results/:sids/chunk/:size', { sids: '1', size: '8' })[0];
         assert.equal(results.level_n1, 'МС');
@@ -135,7 +136,7 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         assert.equal(active.reserveStatus, 'Резерв основного состава');
         assert.equal(active.ageText, '18 лет');
         assert.equal(active.title, '');
-        assert.match(active.silhouette, /\/photo\/male-silhouette\.png$/);
+        assert.match(active.silhouette, /\/appts\/floor\.png$/);
         assert.equal(active.scoreRoutine, '14.000');
         assert.equal(active.frameTeamPoints, 27);
         assert.equal(active.performanceTeamPoints, 27);
@@ -187,7 +188,7 @@ test('AG rows are enriched and versus team points keep their integer scale', asy
         assert.equal(plainStart.bib_n1, '255');
         assert.equal(plainStart.PhotoURL_n1, 'https://ovs.example/ivan.jpg');
         assert.equal(plainStart.title_n1, '');
-        assert.match(plainStart.silhouette_n1, /\/photo\/male-silhouette\.png$/);
+        assert.match(plainStart.silhouette_n1, /\/appts\/floor\.png$/);
         const activePhoto = call('/vmix/ag/active-groups')[0];
         assert.equal(activePhoto.PhotoURL, 'https://ovs.example/ivan.jpg');
         assert.equal(activePhoto.age, undefined);

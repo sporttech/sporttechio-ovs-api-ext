@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { applyUpdate } from '../model/update.js';
 import { register as registerAG } from '../extensions/vmixLivesportAG.js';
 import { register as registerGPL } from '../extensions/vmixLivesportGPL.js';
@@ -45,7 +46,7 @@ async function setup(t, config = {}, extensions = [registerGPL]) {
         apparatus: { 1: { name: 'FLOOR' }, 13: { name: 'CH1' }, 14: { name: 'CH2' } },
         teams: {},
         athletes: {
-            255: { name: 'Иван Иванов', age: 18, reserveStatus: 'Резерв', flag: '/flags/belarus.svg', photo: '/photo/absent.png' }
+            255: { name: 'Иван Иванов', age: 18, reserveStatus: 'Резерв', flag: '/events/missing/flag.svg', photo: '/events/missing/portrait.png' }
         },
         ...config
     }));
@@ -83,7 +84,7 @@ async function setup(t, config = {}, extensions = [registerGPL]) {
         for (const listener of listeners) listener(patch, model, options);
     }
 
-    return { request, update, routes, listeners };
+    return { request, update, routes, listeners, model };
 }
 
 test('AG and GPL register independently and together', async t => {
@@ -97,6 +98,7 @@ test('AG and GPL register independently and together', async t => {
             const { routes, listeners, request } = await setup(subtest, {}, combination.extensions);
             assert.equal(routes.has('/vmix/ag/config'), combination.ag);
             assert.equal(routes.has('/gpl'), combination.gpl);
+            assert.equal(routes.has('/gpl/match'), combination.gpl);
             assert.equal(listeners.length, combination.listeners);
             if (combination.ag) assert.equal(request('/vmix/ag/config').UseAthleteIDInsteadOfBib, true);
             if (combination.gpl) assert.equal(request('/gpl', { stage: '5' })[0].bib, '255');
@@ -159,7 +161,19 @@ test('GPL Challenge scores and live points follow publications, including on rec
 });
 
 test('GPL uses the adapter public URL for local images and preserves remote photo URLs', async t => {
-    const { request } = await setup(t);
+    const eventsRoot = fileURLToPath(new URL('../static/events', import.meta.url));
+    await mkdir(eventsRoot, { recursive: true });
+    const assetDir = await mkdtemp(join(eventsRoot, 'test-gpl-'));
+    t.after(() => rm(assetDir, { recursive: true, force: true }));
+    const assetPath = `/events/${basename(assetDir)}`;
+    const assetSource = new URL('../static/appts/floor.png', import.meta.url);
+    const silhouette = `${assetPath}/male-silhouette.png`;
+    const flag = `${assetPath}/flag.png`;
+    await Promise.all(['male-silhouette.png', 'flag.png'].map(file => copyFile(assetSource, join(assetDir, file))));
+    const { request, model } = await setup(t, {
+        SilhouettePaths: { male: silhouette },
+        athletes: { 255: { name: 'Иван Иванов', age: 18, reserveStatus: 'Резерв', flag, photo: `${assetPath}/absent.png` } }
+    });
     const [ivan, pavel] = request('/gpl', { stage: '5' });
     assert.equal(ivan.ageText, '18 лет');
     assert.equal(ivan.givenName, 'Иван');
@@ -167,8 +181,96 @@ test('GPL uses the adapter public URL for local images and preserves remote phot
     assert.equal(ivan.reserveStatus, 'Резерв');
     assert.equal(ivan.title, '');
     assert.equal(ivan.Representing, 'https://assets.example/event/ovs/static/img/assets/named/RUS');
-    assert.equal(ivan.logo, 'https://adapter.example/scoreboard/flags/belarus.svg');
-    assert.equal(ivan.silhouette, 'https://adapter.example/scoreboard/photo/male-silhouette.png');
+    assert.equal(ivan.logo, `https://adapter.example/scoreboard${flag}`);
+    assert.equal(ivan.silhouette, `https://adapter.example/scoreboard${silhouette}`);
     assert.equal(ivan.photo, ivan.silhouette);
     assert.equal(pavel.photo, 'https://cdn.example/photo?id=2');
+    model.Athletes[1].PhotoURL = 'https://ovs.example/athlete-photo';
+    const portrait = request('/gpl', { stage: '5' })[0];
+    assert.equal(portrait.photo, model.Athletes[1].PhotoURL);
+
+    await rm(assetDir, { recursive: true });
+    const withoutAssets = request('/gpl', { stage: '5' })[0];
+    assert.equal(withoutAssets.silhouette, '');
+    assert.equal(withoutAssets.photo, model.Athletes[1].PhotoURL);
+    assert.equal(withoutAssets.logo, 'https://assets.example/event/ovs/static/img/assets/named/Team%20A');
+});
+
+test('GPL match protocol fills one flat row per duel or challenge as OVS results arrive', async t => {
+    const { request, update, model } = await setup(t, {
+        GPLDefaultStage: 5,
+        apparatus: { 1: { name: 'FLOOR' }, 8: { name: 'UBAR' }, 13: { name: 'CH1' }, 14: { name: 'CH2' } }
+    });
+    model.Stages[5] = {
+        ID: 5, CalcOptions: [24], Groups: [10, 11],
+        FrameTypes: { 0: 1, 1: 8, 2: 13, 3: 14 }, PerfomanceFramesLimit: 4
+    };
+    model.Athletes[5] = { GivenName: 'Maria', Representing: 'Team A' };
+    model.Groups[10].Performances = [1, 5];
+    model.Groups[11].Performances = [2, 3];
+    model.Performances = {
+        1: { Team: 0, Discipline: 0, Athletes: [1], Frames: { 0: 101, 2: 102 }, FramePriorities: { 0: 1, 2: 2 } },
+        2: { Team: 1, Discipline: 0, Athletes: [2], Frames: { 0: 201, 2: 202 }, FramePriorities: { 0: 1, 2: 2 } },
+        3: { Team: 1, Discipline: 1, Athletes: [3], Frames: { 1: 301, 3: 302 }, FramePriorities: { 1: 1, 3: 2 } },
+        5: { Team: 0, Discipline: 1, Athletes: [5], Frames: { 1: 501 }, FramePriorities: { 1: 1 } }
+    };
+    model.Frames = {
+        101: { State: 3, TMarkTTT_G: 14000, TeamPoints_G: 0 },
+        201: { State: 1, TMarkTTT_G: 0, TeamPoints_G: 0 },
+        301: { State: 2, TMarkTTT_G: 12800, TeamPoints_G: 0 }
+    };
+    const match = () => request('/gpl/match');
+    const before = match();
+    assert.deepEqual(before.map(r => [r.blockId, r.number]), [['duel:1', 1], ['challenge:13:2', 1], ['challenge:14:2', 2]]);
+    assert.equal(before[0].team1Name, 'Team A');
+    assert.equal(before[0].team2Name, 'Team B');
+    assert.equal(before[0].team1MAGName, 'Иван Иванов');
+    assert.equal(before[0].team2MAGName, 'Pavel');
+    assert.equal(before[0].team1WAGName, 'Maria');
+    assert.equal(before[0].team2WAGName, 'Anna');
+    assert.equal(before[0].team1MAGScore, '14.000');
+    assert.equal(before[0].team1MAGPoints, '');
+    assert.equal(before[0].team2MAGStatus, 'started');
+    assert.equal(before[0].team2WAGStatus, 'finished');
+    assert.equal(before[0].team2WAGScore, '');
+    assert.equal(before[0].team1WAGStatus, '');
+    assert.equal(before[0].team1BlockPoints, '');
+    assert.equal(before[0].team1MatchPoints, '');
+    assert.deepEqual(request('/gpl/match', { stage: '8' }), []);
+
+    update({
+        Frames: {
+            101: { TeamPoints_G: 3 },
+            201: { State: 3, TMarkTTT_G: 13200, TeamPoints_G: 0 },
+            301: { State: 3, TeamPoints_G: 2 },
+            501: { State: 4, SubState: 1, TMarkTTT_G: 0, TeamPoints_G: 0 },
+            102: { State: 3, DMarkT: 4, TMarkTTT_G: 4000, FrameTypeOverride: 1, TeamPoints_G: 2 },
+            202: { State: 4, PrevAttemptFrameID: 203, TeamPoints_G: 2 },
+            203: { State: 3, DMarkT: 3, TMarkTTT_G: 3000 },
+            302: { State: 3, SubState: 11, DMarkT: 3, TMarkTTT_G: 3000, TeamPoints_G: 1 }
+        },
+        Performances: { 1: { TeamMarkTTT_G: 4, PenaltyAllRoundTeamTTT_G: 1 }, 2: { TeamMarkTTT_G: 5 } }
+    });
+    const [duel, challenge, noAnswer] = match();
+    assert.equal(duel.team1WAGStatus, 'failed');
+    assert.equal(duel.team1WAGSubState, 1);
+    assert.equal(duel.team1WAGScore, '');
+    assert.equal(duel.team1WAGPoints, '0');
+    assert.equal(duel.team2WAGScore, '12.800');
+    assert.deepEqual([duel.team1BlockPoints, duel.team2BlockPoints], ['3', '2']);
+    assert.deepEqual([duel.team1MatchPoints, duel.team2MatchPoints, duel.team1MatchPenalty], ['4', '5', '1']);
+
+    assert.equal(challenge.challengeCallTeamID, 0);
+    assert.equal(challenge.challengeGroup, 'D');
+    assert.equal(challenge.team1MAGApparatus, 'FLOOR');
+    assert.equal(challenge.team2MAGStatus, 'failed');
+    assert.equal(challenge.team2MAGChallengeStatus, 'credited');
+    assert.equal(challenge.team2MAGScore, '3.000');
+    assert.deepEqual([challenge.team1BlockPoints, challenge.team2BlockPoints], ['2', '2']);
+    assert.equal(challenge.team1MatchPoints, '4');
+
+    assert.equal(noAnswer.challengeCallTeamID, 1);
+    assert.equal(noAnswer.team1WAGChallengeStatus, 'no_answer');
+    assert.equal(noAnswer.team2WAGChallengeStatus, 'credited');
+    assert.equal(noAnswer.team2BlockPoints, '1');
 });

@@ -3,11 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { resolve, sep } from 'node:path';
 import { bindTeamFlag, teamFlagUrl, publicImageUrl } from './vmixLivesportCommon.js';
 
-const SILHOUETTE_PATHS = {
-    male: '/photo/male-silhouette.png',
-    female: '/photo/female-silhouette.png'
-};
-
 const staticRoot = fileURLToPath(new URL('../static', import.meta.url));
 
 export function athleteGender(athlete) {
@@ -20,26 +15,31 @@ export function athleteGender(athlete) {
 }
 
 export function athleteLogoUrl(athlete, profile, config, ovs, event) {
-    return publicImageUrl(profile.flag)
+    return availableImageUrl(profile.flag)
         || teamFlagUrl(profile.team?.flag, ovs)
         || bindTeamFlag({ ...athlete, Representing: profile.representing }, config, ovs, event);
 }
 
-export function photoWithFallback(url, athlete) {
+function availableImageUrl(url) {
     const imageUrl = String(url ?? '').trim();
     if (/^(?:https?:)?\/\//i.test(imageUrl)) return imageUrl;
-    if (imageUrl) {
-        try {
-            const pathname = decodeURIComponent(new URL(imageUrl, 'http://local').pathname);
-            const imagePath = resolve(staticRoot, pathname.replace(/^\/+/, ''));
-            if (imagePath.startsWith(`${staticRoot}${sep}`) && existsSync(imagePath)) return publicImageUrl(imageUrl);
-        } catch {
-            // Invalid or unavailable local paths use the gender silhouette below.
-        }
+    if (!imageUrl) return '';
+    try {
+        const pathname = decodeURIComponent(new URL(imageUrl, 'http://local').pathname);
+        const imagePath = resolve(staticRoot, pathname.replace(/^\/+/, ''));
+        if (imagePath.startsWith(`${staticRoot}${sep}`) && existsSync(imagePath)) return publicImageUrl(imageUrl);
+    } catch {
+        // An invalid local URL cannot be used as an image.
     }
-    return silhouetteUrl(athlete);
+    return '';
 }
 
-export function silhouetteUrl(athlete) {
-    return publicImageUrl(SILHOUETTE_PATHS[athleteGender(athlete)] || '');
+export function photoWithFallback(url, athlete, config) {
+    return availableImageUrl(url)
+        || (url !== athlete?.PhotoURL ? availableImageUrl(athlete?.PhotoURL) : '')
+        || silhouetteUrl(athlete, config);
+}
+
+export function silhouetteUrl(athlete, config) {
+    return availableImageUrl(config.SilhouettePaths?.[athleteGender(athlete)]);
 }

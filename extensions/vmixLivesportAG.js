@@ -66,7 +66,7 @@ function athleteValue(athlete, event, field) {
         if (field === 'repr') return bindTeam(athlete, config, event);
         if (field === 'repr2') return bindTeam2(athlete, config, event);
         if (field === 'logo') return bindTeamFlag(athlete, config, OVS, event);
-        if (field === 'photo') return photoWithFallback(athlete?.PhotoURL, athlete);
+        if (field === 'photo') return photoWithFallback(athlete?.PhotoURL, athlete, config);
         return '';
     }
     const resolved = profile(athlete, event);
@@ -75,7 +75,7 @@ function athleteValue(athlete, event, field) {
     if (field === 'logo') {
         return athleteLogoUrl(athlete, resolved, config, OVS, event);
     }
-    if (field === 'photo') return photoWithFallback(resolved.photo, athlete);
+    if (field === 'photo') return photoWithFallback(resolved.photo, athlete, config);
     return resolved[field] ?? '';
 }
 
@@ -126,7 +126,7 @@ function ageText(age) {
 
 function addVmixTitleColumns(frameData, performances) {
     updateFrameData(frameData, 'title', performances, () => '');
-    updateFrameData(frameData, 'silhouette', performances, p => silhouetteUrl(p.athlete));
+    updateFrameData(frameData, 'silhouette', performances, p => silhouetteUrl(p.athlete, config));
 }
 
 function resolveFrameIRM(frame, allowedSubstates) {
@@ -962,7 +962,7 @@ function buildGroupRows(groups) {
                     logo: athleteValue(a, e, 'logo'),
                     PhotoURL: athleteValue(a, e, 'photo'),
                     title: '',
-                    silhouette: silhouetteUrl(a),
+                    silhouette: silhouetteUrl(a, config),
                     appIcon: config.apparatus[aptID].icon,
                     scorePrevRoutine: undefined,
                     scoreAllRound: p.MarkAllRoundSummaryTTT_G ? (p.MarkAllRoundSummaryTTT_G / 1000).toFixed(3) : undefined,

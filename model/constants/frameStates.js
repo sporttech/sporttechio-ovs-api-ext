@@ -15,7 +15,8 @@ const FrameSubState = Object.freeze({
     DNF: 4,
     DSQ: 5,
     DQB: 6,
-    DNC: 7
+    DNC: 7,
+    CHALLENGE_NO_ANSWER: 11
 });
 
 const FrameSubStateIRM = Object.freeze({

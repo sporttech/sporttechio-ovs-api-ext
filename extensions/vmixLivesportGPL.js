@@ -3,16 +3,7 @@ import { createAthleteProfileResolver } from './athleteProfile.js';
 import { athleteGender, athleteLogoUrl, photoWithFallback, silhouetteUrl } from './athleteMedia.js';
 import { trackPublishedFrames } from './publishedFrames.js';
 import { registerEndpoint } from '../logRoutes.js';
-
-function gplScore(value) {
-    if (value == null || value === '') return '';
-    const score = Number(value);
-    return Number.isFinite(score) ? (score / 1000).toFixed(3) : '';
-}
-
-function gplTeamPoints(value) {
-    return value !== undefined && value !== null ? String(value) : '';
-}
+import { buildGPLMatchRows, gplScore, gplTeamPoints } from './gplMatch.js';
 
 function gplApparatus(stage, config) {
     const apparatus = new Map();
@@ -30,8 +21,8 @@ function gplApparatus(stage, config) {
     return apparatus;
 }
 
-function gplPlaceholderRow(groupIndex, gender, apparatus, { logo = '', teamID = '' } = {}) {
-    const placeholderImage = silhouetteUrl({ Gender: gender });
+function gplPlaceholderRow(groupIndex, gender, apparatus, config, { logo, teamID }) {
+    const placeholderImage = silhouetteUrl({ Gender: gender }, config);
     const row = {
         event: '',
         stage: '',
@@ -122,10 +113,10 @@ function buildScoreboard({ model, ovs, config, profile, latestPublishedFrame }, 
                     bib: profileData.bib || '',
                     scoreTotal: gplScore(performance.MarkTTT_G),
                     city: profileData.city || '',
-                    photo: photoWithFallback(profileData.photo, athlete),
+                    photo: photoWithFallback(profileData.photo, athlete, config),
                     logo,
                     title: '',
-                    silhouette: silhouetteUrl(athlete),
+                    silhouette: silhouetteUrl(athlete, config),
                     reserveStatus: profileData.reserveStatus || '',
                     lastScore: gplScore(lastPublishedFrame?.TMarkTTT_G),
                     frameTeamPoints: gplTeamPoints(lastPublishedFrame?.TeamPoints_G),
@@ -138,7 +129,7 @@ function buildScoreboard({ model, ovs, config, profile, latestPublishedFrame }, 
         const teamId = teamIds.size === 1 ? teamIds.values().next().value : '';
         const placeholderGenders = selectedGender ? [selectedGender] : ['male', 'female'];
         for (const gender of placeholderGenders) {
-            rows.push(gplPlaceholderRow(groupIndex, gender, apparatus, {
+            rows.push(gplPlaceholderRow(groupIndex, gender, apparatus, config, {
                 logo: teamId === '' ? '' : logoByGender[gender] || groupLogo,
                 teamID: teamId
             }));
@@ -156,11 +147,11 @@ export async function register(app, model, addUpdateListener) {
         profile: createAthleteProfileResolver(model, config),
         latestPublishedFrame: trackPublishedFrames(model, addUpdateListener)
     };
-    const onGPL = (req, table = {}) => {
-        const stage = req.query?.stage || (table.gender ? genderTableStage : configuredStage)
-            || Object.keys(model.Stages || {}).at(-1);
-        return buildScoreboard(context, stage, table.groupIndices, table.gender);
-    };
+    const stageParameter = { name: 'stage', in: 'query', control: 'text', label: 'Stage ID', defaultValue: configuredStage };
+    const requestStage = (req, defaultStage = configuredStage) => req.query?.stage || defaultStage
+        || Object.keys(model.Stages || {}).at(-1);
+    const onGPL = (req, table = {}) => buildScoreboard(context, requestStage(req, table.gender ? genderTableStage : configuredStage),
+        table.groupIndices, table.gender);
     const gplTables = [
         { groupIndices: [0], gender: 'male', path: '/gpl/group/1/male', title: 'GPL — группа 1, мужчины' },
         { groupIndices: [0], gender: 'female', path: '/gpl/group/1/female', title: 'GPL — группа 1, женщины' },
@@ -171,10 +162,12 @@ export async function register(app, model, addUpdateListener) {
     ];
     registerEndpoint(app, {
         method: 'get', path: '/gpl', title: 'GPL vMix scoreboard',
-        parameters: [
-            { name: 'stage', in: 'query', control: 'text', label: 'Stage ID', defaultValue: configuredStage }
-        ]
+        parameters: [stageParameter]
     }, (req, res) => res.json(onGPL(req)));
+    registerEndpoint(app, {
+        method: 'get', path: '/gpl/match', title: 'GPL vMix match protocol',
+        parameters: [stageParameter]
+    }, (req, res) => res.json(buildGPLMatchRows(context, requestStage(req))));
     for (const table of gplTables) {
         registerEndpoint(app, {
             method: 'get', path: table.path, title: table.title,
